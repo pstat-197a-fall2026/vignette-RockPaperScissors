@@ -1,0 +1,121 @@
+"round","model","ryan_predicted_move","anna_predicted_move","predicted_outcome","ryan_actual_move","anna_actual_move","actual_outcome","outcome_correct"
+241,"Candidate 1","R","P","Ryan Loss","R","S","Ryan Win",FALSE
+242,"Candidate 1","R","P","Ryan Loss","P","P","Tie",FALSE
+243,"Candidate 1","P","S","Ryan Loss","S","P","Ryan Win",FALSE
+244,"Candidate 1","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+245,"Candidate 1","P","P","Tie","R","P","Ryan Loss",FALSE
+246,"Candidate 1","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+247,"Candidate 1","R","S","Ryan Win","R","S","Ryan Win",TRUE
+248,"Candidate 1","R","P","Ryan Loss","S","R","Ryan Loss",TRUE
+249,"Candidate 1","R","P","Ryan Loss","R","S","Ryan Win",FALSE
+250,"Candidate 1","R","P","Ryan Loss","R","S","Ryan Win",FALSE
+251,"Candidate 1","R","P","Ryan Loss","S","P","Ryan Win",FALSE
+252,"Candidate 1","R","S","Ryan Win","R","R","Tie",FALSE
+253,"Candidate 1","R","P","Ryan Loss","R","P","Ryan Loss",TRUE
+254,"Candidate 1","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+255,"Candidate 1","R","S","Ryan Win","R","S","Ryan Win",TRUE
+256,"Candidate 1","R","P","Ryan Loss","S","S","Tie",FALSE
+257,"Candidate 1","R","P","Ryan Loss","S","P","Ryan Win",FALSE
+258,"Candidate 1","R","S","Ryan Win","S","R","Ryan Loss",FALSE
+259,"Candidate 1","R","P","Ryan Loss","S","R","Ryan Loss",TRUE
+260,"Candidate 1","R","P","Ryan Loss","S","P","Ryan Win",FALSE
+261,"Candidate 1","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+262,"Candidate 1","P","P","Tie","R","S","Ryan Win",FALSE
+263,"Candidate 1","R","P","Ryan Loss","R","P","Ryan Loss",TRUE
+264,"Candidate 1","R","S","Ryan Win","S","P","Ryan Win",TRUE
+265,"Candidate 1","R","S","Ryan Win","P","P","Tie",FALSE
+266,"Candidate 1","P","S","Ryan Loss","R","S","Ryan Win",FALSE
+267,"Candidate 1","R","P","Ryan Loss","P","R","Ryan Win",FALSE
+268,"Candidate 1","P","P","Tie","R","R","Tie",TRUE
+269,"Candidate 1","R","P","Ryan Loss","R","P","Ryan Loss",TRUE
+270,"Candidate 1","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+271,"Candidate 1","R","S","Ryan Win","R","S","Ryan Win",TRUE
+272,"Candidate 1","R","P","Ryan Loss","S","P","Ryan Win",FALSE
+273,"Candidate 1","R","S","Ryan Win","P","R","Ryan Win",TRUE
+274,"Candidate 1","P","P","Tie","S","S","Tie",TRUE
+275,"Candidate 1","R","P","Ryan Loss","S","R","Ryan Loss",TRUE
+276,"Candidate 1","R","P","Ryan Loss","R","R","Tie",FALSE
+277,"Candidate 1","R","P","Ryan Loss","P","P","Tie",FALSE
+278,"Candidate 1","P","S","Ryan Loss","P","S","Ryan Loss",TRUE
+279,"Candidate 1","P","P","Tie","R","S","Ryan Win",FALSE
+280,"Candidate 1","R","P","Ryan Loss","S","S","Tie",FALSE
+281,"Candidate 1","R","P","Ryan Loss","R","P","Ryan Loss",TRUE
+282,"Candidate 1","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+283,"Candidate 1","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+284,"Candidate 1","P","P","Tie","P","R","Ryan Win",FALSE
+285,"Candidate 1","P","P","Tie","P","P","Tie",TRUE
+286,"Candidate 1","P","S","Ryan Loss","R","P","Ryan Loss",TRUE
+287,"Candidate 1","R","S","Ryan Win","S","S","Tie",FALSE
+288,"Candidate 1","R","P","Ryan Loss","S","P","Ryan Win",FALSE
+289,"Candidate 1","R","S","Ryan Win","S","R","Ryan Loss",FALSE
+290,"Candidate 1","R","P","Ryan Loss","P","R","Ryan Win",FALSE
+291,"Candidate 1","P","P","Tie","R","P","Ryan Loss",FALSE
+292,"Candidate 1","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+293,"Candidate 1","P","P","Tie","P","S","Ryan Loss",FALSE
+294,"Candidate 1","P","P","Tie","S","R","Ryan Loss",FALSE
+295,"Candidate 1","R","P","Ryan Loss","R","P","Ryan Loss",TRUE
+296,"Candidate 1","R","S","Ryan Win","P","P","Tie",FALSE
+297,"Candidate 1","P","S","Ryan Loss","R","R","Tie",FALSE
+298,"Candidate 1","R","P","Ryan Loss","P","S","Ryan Loss",TRUE
+299,"Candidate 1","P","P","Tie","S","P","Ryan Win",FALSE
+300,"Candidate 1","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+241,"Candidate 2","R","R","Tie","R","S","Ryan Win",FALSE
+242,"Candidate 2","R","R","Tie","P","P","Tie",TRUE
+243,"Candidate 2","R","S","Ryan Win","S","P","Ryan Win",TRUE
+244,"Candidate 2","P","S","Ryan Loss","P","S","Ryan Loss",TRUE
+245,"Candidate 2","P","R","Ryan Win","R","P","Ryan Loss",FALSE
+246,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+247,"Candidate 2","R","S","Ryan Win","R","S","Ryan Win",TRUE
+248,"Candidate 2","R","R","Tie","S","R","Ryan Loss",FALSE
+249,"Candidate 2","R","P","Ryan Loss","R","S","Ryan Win",FALSE
+250,"Candidate 2","R","R","Tie","R","S","Ryan Win",FALSE
+251,"Candidate 2","R","R","Tie","S","P","Ryan Win",FALSE
+252,"Candidate 2","P","S","Ryan Loss","R","R","Tie",FALSE
+253,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+254,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+255,"Candidate 2","R","S","Ryan Win","R","S","Ryan Win",TRUE
+256,"Candidate 2","R","R","Tie","S","S","Tie",TRUE
+257,"Candidate 2","S","P","Ryan Win","S","P","Ryan Win",TRUE
+258,"Candidate 2","P","S","Ryan Loss","S","R","Ryan Loss",TRUE
+259,"Candidate 2","R","P","Ryan Loss","S","R","Ryan Loss",TRUE
+260,"Candidate 2","R","P","Ryan Loss","S","P","Ryan Win",FALSE
+261,"Candidate 2","P","S","Ryan Loss","P","S","Ryan Loss",TRUE
+262,"Candidate 2","P","R","Ryan Win","R","S","Ryan Win",TRUE
+263,"Candidate 2","R","R","Tie","R","P","Ryan Loss",FALSE
+264,"Candidate 2","R","S","Ryan Win","S","P","Ryan Win",TRUE
+265,"Candidate 2","P","S","Ryan Loss","P","P","Tie",FALSE
+266,"Candidate 2","R","S","Ryan Win","R","S","Ryan Win",TRUE
+267,"Candidate 2","R","R","Tie","P","R","Ryan Win",FALSE
+268,"Candidate 2","P","P","Tie","R","R","Tie",TRUE
+269,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+270,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+271,"Candidate 2","R","S","Ryan Win","R","S","Ryan Win",TRUE
+272,"Candidate 2","R","R","Tie","S","P","Ryan Win",FALSE
+273,"Candidate 2","P","S","Ryan Loss","P","R","Ryan Win",FALSE
+274,"Candidate 2","P","P","Tie","S","S","Tie",TRUE
+275,"Candidate 2","S","P","Ryan Win","S","R","Ryan Loss",FALSE
+276,"Candidate 2","R","P","Ryan Loss","R","R","Tie",FALSE
+277,"Candidate 2","R","S","Ryan Win","P","P","Tie",FALSE
+278,"Candidate 2","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+279,"Candidate 2","P","R","Ryan Win","R","S","Ryan Win",TRUE
+280,"Candidate 2","R","R","Tie","S","S","Tie",TRUE
+281,"Candidate 2","S","P","Ryan Win","R","P","Ryan Loss",FALSE
+282,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+283,"Candidate 2","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+284,"Candidate 2","P","R","Ryan Win","P","R","Ryan Win",TRUE
+285,"Candidate 2","P","P","Tie","P","P","Tie",TRUE
+286,"Candidate 2","R","S","Ryan Win","R","P","Ryan Loss",FALSE
+287,"Candidate 2","R","S","Ryan Win","S","S","Tie",FALSE
+288,"Candidate 2","S","P","Ryan Win","S","P","Ryan Win",TRUE
+289,"Candidate 2","P","S","Ryan Loss","S","R","Ryan Loss",TRUE
+290,"Candidate 2","R","P","Ryan Loss","P","R","Ryan Win",FALSE
+291,"Candidate 2","P","P","Tie","R","P","Ryan Loss",FALSE
+292,"Candidate 2","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+293,"Candidate 2","P","R","Ryan Win","P","S","Ryan Loss",FALSE
+294,"Candidate 2","P","R","Ryan Win","S","R","Ryan Loss",FALSE
+295,"Candidate 2","R","P","Ryan Loss","R","P","Ryan Loss",TRUE
+296,"Candidate 2","R","S","Ryan Win","P","P","Tie",FALSE
+297,"Candidate 2","R","S","Ryan Win","R","R","Tie",FALSE
+298,"Candidate 2","R","S","Ryan Win","P","S","Ryan Loss",FALSE
+299,"Candidate 2","P","R","Ryan Win","S","P","Ryan Win",TRUE
+300,"Candidate 2","P","S","Ryan Loss","R","P","Ryan Loss",TRUE
