@@ -9,8 +9,7 @@ set.seed(256)
 test_predictions <- read_csv("results/test_predictions.csv", show_col_types = FALSE)
 outcome_predictions <- read_csv("results/outcome_predictions.csv", show_col_types = FALSE)
 
-
-#Move prediction
+#Move prediction - Model Comparison
 
 model_comparison <- outcome_predictions |>
   filter(model %in% c("Candidate 1", "Candidate 2")) |>
@@ -28,12 +27,12 @@ model_comparison <- outcome_predictions |>
     both_correct_predictions = sum(both_correct, na.rm = TRUE),
     joint_accuracy = mean(both_correct, na.rm = TRUE))
 
-model_comparison
-
-#Export final model comparisons
+#Export move model comparison
 write.csv(model_comparison, "results/model_comparison.csv", row.names = TRUE)
 
-#Game outcome prediction
+
+
+#Game outcome prediction 
 
 outcome_comparison <- outcome_predictions |>
   filter(model %in% c("Candidate 1", "Candidate 2")) |> 
@@ -57,9 +56,6 @@ outcome_comparison <- outcome_predictions |>
     acutal_anna_wins = sum(actual_outcome == "Ryan Loss", na.rm = TRUE),
     actual_anna_losses = sum(actual_outcome == "Ryan Win", na.rm = TRUE))
 
-outcome_comparison
 
+#Export game outcome model comparison
 write.csv(outcome_comparison, "results/outcome_comparison.csv", row.names = TRUE)
-
-
-#Model comparison
