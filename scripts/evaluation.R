@@ -33,7 +33,7 @@ model_comparison
 #Export final model comaprisons
 write.csv(model_comparison, "results/model_comparison.csv", row.names = TRUE)
 
-
+model_comparison
 
 
 #Game outcome prediction
