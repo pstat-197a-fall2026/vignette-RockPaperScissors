@@ -7,7 +7,7 @@ library(readr)
 set.seed(256)
 
 test_predictions <- read_csv("results/test_predictions.csv", show_col_types = FALSE)
-outcome_predictions <- read_csv("results/test_predictions.csv", show_col_types = FALSE)
+outcome_predictions <- read_csv("results/outcome_predictions.csv", show_col_types = FALSE)
 
 
 #Move prediction
@@ -30,13 +30,36 @@ model_comparison <- outcome_predictions |>
 
 model_comparison
 
-#Export final model comaprisons
+#Export final model comparisons
 write.csv(model_comparison, "results/model_comparison.csv", row.names = TRUE)
 
-model_comparison
-
-
 #Game outcome prediction
+
+outcome_comparison <- outcome_predictions |>
+  filter(model %in% c("Candidate 1", "Candidate 2")) |> 
+  mutate(
+    correct_outcome = outcome_correct,
+    predicted_outcome = predicted_outcome,
+    actual_outcome = actual_outcome
+    ) |>
+  group_by(model) |>
+  summarize(
+    correct_outcomes = sum(correct_outcome, na.rm = TRUE),
+    outcome_accuracy = mean(correct_outcome, na.rm = TRUE),
+    predicted_ryan_wins = sum(predicted_outcome == "Ryan Win", na.rm = TRUE),
+    predicted_ryan_losses = sum(predicted_outcome == "Ryan Loss", na.rm = TRUE),
+    predicted_ties = sum(predicted_outcome == "Tie", na.rm = TRUE),
+    predicted_anna_wins = sum(predicted_outcome == "Ryan Loss", na.rm = TRUE),
+    predicted_anna_losses = sum(predicted_outcome == "Ryan Win", na.rm = TRUE),
+    acutal_ryan_wins = sum(actual_outcome == "Ryan Win", na.rm = TRUE),
+    actual_ryan_losses = sum(actual_outcome == "Ryan Loss", na.rm = TRUE),
+    actual_ties = sum(actual_outcome == "Tie", na.rm = TRUE),
+    acutal_anna_wins = sum(actual_outcome == "Ryan Loss", na.rm = TRUE),
+    actual_anna_losses = sum(actual_outcome == "Ryan Win", na.rm = TRUE))
+
+outcome_comparison
+
+write.csv(outcome_comparison, "results/outcome_comparison.csv", row.names = TRUE)
 
 
 #Model comparison

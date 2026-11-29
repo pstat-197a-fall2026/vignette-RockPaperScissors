@@ -1,0 +1,3 @@
+"","model","correct_outcomes","outcome_accuracy","predicted_ryan_wins","predicted_ryan_losses","predicted_ties","predicted_anna_wins","predicted_anna_losses","acutal_ryan_wins","actual_ryan_losses","actual_ties","acutal_anna_wins","actual_anna_losses"
+"1","Candidate 1",19,0.316666666666667,20,29,11,29,20,21,26,13,26,21
+"2","Candidate 2",25,0.416666666666667,32,14,14,14,32,21,26,13,26,21
