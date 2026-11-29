@@ -1,5 +1,5 @@
 # Run from the project root: Rscript scripts/preprocessing.R
-games <- read.csv("data/Games-Data.csv", check.names = FALSE)
+games <- read.csv("data/raw/Games-Data.csv", check.names = FALSE)
 
 # Assume Player 1 is Ryan and Player 2 is Anna; preserve row order.
 cleaned_games <- data.frame(
@@ -28,6 +28,7 @@ cleaned_games$anna_prev_outcome <- c(NA, head(cleaned_games$anna_outcome, -1))
 train <- subset(cleaned_games, round >= 2 & round <= 240)
 test <- subset(cleaned_games, round >= 241 & round <= 300)
 
-write.csv(cleaned_games, "data/cleaned_games.csv", row.names = FALSE, na = "")
-write.csv(train, "data/train.csv", row.names = FALSE, na = "")
-write.csv(test, "data/test.csv", row.names = FALSE, na = "")
+dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
+write.csv(cleaned_games, "data/processed/cleaned_games.csv", row.names = FALSE, na = "")
+write.csv(train, "data/processed/train.csv", row.names = FALSE, na = "")
+write.csv(test, "data/processed/test.csv", row.names = FALSE, na = "")

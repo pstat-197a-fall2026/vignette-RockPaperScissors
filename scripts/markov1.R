@@ -1,6 +1,6 @@
 #Markov Chain Model - Simplistic Edition
 
-train <- read.csv("data/train.csv")
+train <- read.csv("data/processed/train.csv")
 moves <- c("R", "P", "S")
 
 
@@ -47,8 +47,9 @@ predict_markov1 <- function(prev_move, matrix) {
   return(probs)
 }
 
-write.csv(ryan_trans_mat, "results/ryan_transition_matrix_3x3.csv", row.names = TRUE)
-write.csv(anna_trans_mat, "results/anna_transition_matrix_3x3.csv", row.names = TRUE)
+dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
+write.csv(ryan_trans_mat, "results/tables/ryan_transition_matrix_3x3.csv", row.names = TRUE)
+write.csv(anna_trans_mat, "results/tables/anna_transition_matrix_3x3.csv", row.names = TRUE)
 
 
 #-------------------------------------------------------------

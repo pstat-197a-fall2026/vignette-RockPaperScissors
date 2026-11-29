@@ -7,19 +7,19 @@ set.seed(256)
 source("scripts/markov1.R")
 source("scripts/markov2.R")
 
-test_data <- read_csv("data/test.csv", show_col_types = FALSE)
+test_data <- read_csv("data/processed/test.csv", show_col_types = FALSE)
 
 ryan_mat_3x3 <- as.matrix(
-  read.csv("results/ryan_transition_matrix_3x3.csv", row.names = 1, check.names = FALSE))
+  read.csv("results/tables/ryan_transition_matrix_3x3.csv", row.names = 1, check.names = FALSE))
 
 anna_mat_3x3 <- as.matrix(
-  read.csv("results/anna_transition_matrix_3x3.csv", row.names = 1, check.names = FALSE))
+  read.csv("results/tables/anna_transition_matrix_3x3.csv", row.names = 1, check.names = FALSE))
 
 ryan_mat_9x3 <- as.matrix(
-  read.csv("results/ryan_conditional_matrix_9x3.csv", row.names = 1, check.names = FALSE))
+  read.csv("results/tables/ryan_conditional_matrix_9x3.csv", row.names = 1, check.names = FALSE))
 
 anna_mat_9x3 <- as.matrix(
-  read.csv("results/anna_conditional_matrix_9x3.csv", row.names = 1, check.names = FALSE))
+  read.csv("results/tables/anna_conditional_matrix_9x3.csv", row.names = 1, check.names = FALSE))
 
 select_best_move <- function(prob_vec) {
   max_prob <- max(prob_vec)
@@ -64,5 +64,5 @@ pred_c2 <- test_data %>%
 
 test_predictions <- bind_rows(pred_c1, pred_c2)
 
-dir.create("results", showWarnings = FALSE)
-write.csv(test_predictions, "results/test_predictions.csv", row.names = FALSE)
+dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
+write.csv(test_predictions, "results/tables/test_predictions.csv", row.names = FALSE)

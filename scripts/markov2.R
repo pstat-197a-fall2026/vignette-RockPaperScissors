@@ -1,6 +1,6 @@
 #Markov Chain Model - Advanced Edition
 
-train <- read.csv("data/train.csv")
+train <- read.csv("data/processed/train.csv")
 
 moves <- c("R", "P", "S")
 outcomes <- c("Win", "Loss", "Tie")
@@ -49,8 +49,9 @@ predict_markov2 <- function(prev_move, prev_outcome, matrix) {
   return(probs)
 }
 
-write.csv(ryan_cond_mat, "results/ryan_conditional_matrix_9x3.csv", row.names = TRUE)
-write.csv(anna_cond_mat, "results/anna_conditional_matrix_9x3.csv", row.names = TRUE)
+dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
+write.csv(ryan_cond_mat, "results/tables/ryan_conditional_matrix_9x3.csv", row.names = TRUE)
+write.csv(anna_cond_mat, "results/tables/anna_conditional_matrix_9x3.csv", row.names = TRUE)
 
 
 #-------------------------------------------------------------

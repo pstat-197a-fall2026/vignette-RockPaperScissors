@@ -6,8 +6,8 @@ library(readr)
 
 set.seed(256)
 
-test_predictions <- read_csv("results/test_predictions.csv", show_col_types = FALSE)
-outcome_predictions <- read_csv("results/outcome_predictions.csv", show_col_types = FALSE)
+test_predictions <- read_csv("results/tables/test_predictions.csv", show_col_types = FALSE)
+outcome_predictions <- read_csv("results/tables/outcome_predictions.csv", show_col_types = FALSE)
 
 #Move prediction - Model Comparison
 
@@ -28,7 +28,8 @@ model_comparison <- outcome_predictions |>
     joint_accuracy = mean(both_correct, na.rm = TRUE))
 
 #Export move model comparison
-write.csv(model_comparison, "results/model_comparison.csv", row.names = TRUE)
+dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
+write.csv(model_comparison, "results/tables/model_comparison.csv", row.names = TRUE)
 
 
 
@@ -58,7 +59,7 @@ outcome_comparison <- outcome_predictions |>
 
 
 #Export game outcome model comparison
-write.csv(outcome_comparison, "results/outcome_comparison.csv", row.names = TRUE)
+write.csv(outcome_comparison, "results/tables/outcome_comparison.csv", row.names = TRUE)
 
 #creating deliverables directory for teaching materials
 dir.create("deliverables", showWarnings = FALSE)

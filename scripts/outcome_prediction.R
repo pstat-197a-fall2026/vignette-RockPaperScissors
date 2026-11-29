@@ -3,10 +3,10 @@ library(readr)
 
 source("scripts/game.R")
 
-test_predictions <- read_csv("results/test_predictions.csv", show_col_types = FALSE)
-test_data <- read_csv("data/test.csv", show_col_types = FALSE)
+test_predictions <- read_csv("results/tables/test_predictions.csv", show_col_types = FALSE)
+test_data <- read_csv("data/processed/test.csv", show_col_types = FALSE)
 
-#Extract the actual round outcomes from data/test.csv
+#Extract the actual round outcomes from data/processed/test.csv
 actual_outcomes <- test_data %>%
   select(round, raw_ryan_outcome = ryan_outcome) %>%
   mutate(actual_outcome = format_actual_ryan_outcome(raw_ryan_outcome)) %>%
@@ -29,5 +29,5 @@ outcome_predictions <- test_predictions %>%
          outcome_correct)
 
 #Export final outcome predictions
-dir.create("results", showWarnings = FALSE)
-write.csv(outcome_predictions, "results/outcome_predictions.csv", row.names = FALSE)
+dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
+write.csv(outcome_predictions, "results/tables/outcome_predictions.csv", row.names = FALSE)

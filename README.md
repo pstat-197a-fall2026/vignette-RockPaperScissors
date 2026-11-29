@@ -19,13 +19,13 @@ a brief description in a few sentences of your vignette topic, example data, and
 
 
 ## Repository contents: 
-- `data`:
+- `data/raw/` contains the original dataset, `Games-Data.csv`.
+- `data/processed/`:
     - cleaned_games.csv: 
-    - Games-Data.csv: 
     - test.csv: 
     - train.csv: 
     
--   `results`:
+- `results/tables/`:
     - anna_conditional_matrix_9x3.csv: 
     - anna_transition_matrix_3x3.csv: 
     - model_comparison.csv: 
@@ -35,6 +35,7 @@ a brief description in a few sentences of your vignette topic, example data, and
     - ryan_transition_matrix_3x3.csv: 
     - test_predictions.csv: 
     
+- `results/figures/` contains the generated PNG figures.
 -   `deliverables`: contains the primary vignette document teaching our methods/tools
 -   `scripts` contains the code that produces the example outputs shown in the primary document
 

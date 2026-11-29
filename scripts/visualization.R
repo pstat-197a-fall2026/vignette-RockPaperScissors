@@ -1,10 +1,10 @@
 # Run from the project root: Rscript scripts/visualization.R
 library(ggplot2)
 
-model_comparison <- read.csv("results/model_comparison.csv", row.names = 1)
-outcome_comparison <- read.csv("results/outcome_comparison.csv", row.names = 1)
-test_predictions <- read.csv("results/test_predictions.csv")
-outcome_predictions <- read.csv("results/outcome_predictions.csv")
+model_comparison <- read.csv("results/tables/model_comparison.csv", row.names = 1)
+outcome_comparison <- read.csv("results/tables/outcome_comparison.csv", row.names = 1)
+test_predictions <- read.csv("results/tables/test_predictions.csv")
+outcome_predictions <- read.csv("results/tables/outcome_predictions.csv")
 
 dir.create("results/figures", recursive = TRUE, showWarnings = FALSE)
 theme_set(theme_minimal(base_size = 13) +
@@ -44,13 +44,13 @@ save_heatmap <- function(input, player, conditional, output) {
          dpi = 300, bg = "white")
 }
 
-save_heatmap("results/ryan_transition_matrix_3x3.csv", "Ryan", FALSE,
+save_heatmap("results/tables/ryan_transition_matrix_3x3.csv", "Ryan", FALSE,
              "results/figures/ryan_transition_heatmap.png")
-save_heatmap("results/anna_transition_matrix_3x3.csv", "Anna", FALSE,
+save_heatmap("results/tables/anna_transition_matrix_3x3.csv", "Anna", FALSE,
              "results/figures/anna_transition_heatmap.png")
-save_heatmap("results/ryan_conditional_matrix_9x3.csv", "Ryan", TRUE,
+save_heatmap("results/tables/ryan_conditional_matrix_9x3.csv", "Ryan", TRUE,
              "results/figures/ryan_conditional_heatmap.png")
-save_heatmap("results/anna_conditional_matrix_9x3.csv", "Anna", TRUE,
+save_heatmap("results/tables/anna_conditional_matrix_9x3.csv", "Anna", TRUE,
              "results/figures/anna_conditional_heatmap.png")
 
 # Use the saved comparison accuracies directly.
