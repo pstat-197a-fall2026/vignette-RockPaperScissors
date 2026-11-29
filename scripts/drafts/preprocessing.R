@@ -1,4 +1,4 @@
-# Run from the project root: Rscript scripts/preprocessing.R
+# Run from the project root: Rscript scripts/drafts/preprocessing.R
 games <- read.csv("data/raw/Games-Data.csv", check.names = FALSE)
 
 # Assume Player 1 is Ryan and Player 2 is Anna; preserve row order.

@@ -4,8 +4,8 @@ library(readr)
 
 set.seed(256)
 
-source("scripts/markov1.R")
-source("scripts/markov2.R")
+source("scripts/drafts/markov1.R")
+source("scripts/drafts/markov2.R")
 
 test_data <- read_csv("data/processed/test.csv", show_col_types = FALSE)
 

@@ -1,7 +1,7 @@
 library(dplyr)
 library(readr)
 
-source("scripts/game.R")
+source("scripts/drafts/game.R")
 
 test_predictions <- read_csv("results/tables/test_predictions.csv", show_col_types = FALSE)
 test_data <- read_csv("data/processed/test.csv", show_col_types = FALSE)

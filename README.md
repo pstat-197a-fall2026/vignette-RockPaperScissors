@@ -37,7 +37,8 @@ a brief description in a few sentences of your vignette topic, example data, and
     
 - `results/figures/` contains the generated PNG figures.
 -   `deliverables`: contains the primary vignette document teaching our methods/tools
--   `scripts` contains the code that produces the example outputs shown in the primary document
+- `scripts/drafts/` contains the analysis scripts.
+- Run `Rscript scripts/vignette-script.R` from the repository root to regenerate the project outputs.
 
 
 # Reference list: 2 or more references to learn more about your topic.

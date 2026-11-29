@@ -1,4 +1,4 @@
-# Run from the project root: Rscript scripts/visualization.R
+# Run from the project root: Rscript scripts/drafts/visualization.R
 library(ggplot2)
 
 model_comparison <- read.csv("results/tables/model_comparison.csv", row.names = 1)
