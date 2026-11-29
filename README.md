@@ -1,45 +1,57 @@
-# vignette-RockPaperScissors
-
-
-Vignette on implementing First - Order Markov Chain for Rock Paper Scissor player move prediction; created as a class project for PSTAT197A in Fall 2026.
-
+﻿Vignette on predicting human Rock-Paper-Scissors moves and game outcomes using Markov chain models; created as a class project for PSTAT 197A in Fall 2026.
 
 ## Contributors
 
-Anna Calkins
-Aileen Tao
-Luke Drushell
-Ryan Chang
+- Anna Calkins
+- Aileen Tao
+- Luke Drushell
+- Ryan Chang
 
+## Vignette Abstract
 
-## Vignette abstract: 
-a brief description in a few sentences of your vignette topic, example data, and outcomes.
+This vignette explores whether human Rock-Paper-Scissors moves and game outcomes can be predicted using Markov chain models. We analyze 300 consecutive rounds played between Ryan and Anna, using the first 240 rounds for training and the remaining 60 rounds for testing.
 
+We compare two models: a first-order Markov model that predicts each player's next move based on their previous move, and an outcome-conditioned model that also considers the previous game's result. Both models use Laplace add-one smoothing to estimate probabilities.
 
+We evaluate the models using individual move prediction accuracy, joint move prediction accuracy, and game outcome prediction accuracy. The outcome-conditioned model improves Ryan's move prediction accuracy from 36.7% to 46.7% and game outcome prediction accuracy from 31.7% to 41.7%, but does not improve Anna's move prediction accuracy.
 
+## Repository Contents
 
-## Repository contents: 
-- `data/raw/` contains the original dataset, `Games-Data.csv`.
-- `data/processed/`:
-    - cleaned_games.csv: 
-    - test.csv: 
-    - train.csv: 
-    
-- `results/tables/`:
-    - anna_conditional_matrix_9x3.csv: 
-    - anna_transition_matrix_3x3.csv: 
-    - model_comparison.csv: 
-    - outcome_comparison.csv: 
-    - outcome_predictions.csv:
-    - ryan_conditional_matrix_9x3.csv: 
-    - ryan_transition_matrix_3x3.csv: 
-    - test_predictions.csv: 
-    
-- `results/figures/` contains the generated PNG figures.
--   `deliverables`: contains the primary vignette document teaching our methods/tools
-- `scripts/drafts/` contains the analysis scripts.
-- Run `Rscript scripts/vignette-script.R` from the repository root to regenerate the project outputs.
+- `data/raw/` contains the original Rock-Paper-Scissors dataset, `Games-Data.csv`, with 300 consecutive rounds.
+- `data/processed/` contains `cleaned_games.csv`, `train.csv`, and `test.csv`.
+- `scripts/drafts/` contains the individual R scripts for exploratory data analysis, preprocessing, Markov model estimation, move prediction, game outcome prediction, evaluation, and visualization.
+- `scripts/vignette-script.R` is the main reproducibility script, which runs the required analysis scripts and regenerates the processed data, model results, predictions, evaluation tables, and figures.
+- `results/tables/` contains the four estimated Markov probability matrices, predictions, and evaluation tables.
+- `results/figures/` contains four probability matrix heatmaps and two prediction accuracy comparison charts.
+- `LICENSE` contains the repository's license information.
 
+## References
 
-# Reference list: 2 or more references to learn more about your topic.
+1. Brockbank, E., & Vul, E. (2021). Formalizing opponent modeling with the rock, paper, scissors game. *Games, 12*(3), Article 70. https://doi.org/10.3390/g12030070
+2. Little, J. (n.d.). *Laplace add-one smoothing*. Machine Learning and Real-World Data. https://jamielittle.uk/modules/mlrd/03-statistical-classification/05-laplace-smoothing/
+3. Powell, V., & Lehe, L. (n.d.). *Markov chains explained visually*. Explained Visually. https://setosa.io/ev/markov-chains/
+4. Wang, Z., Xu, B., & Zhou, H.-J. (2014). Social cycling and conditional responses in the rock-paper-scissors game. *Scientific Reports, 4*, Article 5830. https://doi.org/10.1038/srep05830
 
+## How to Reproduce the Analysis
+
+1. Download or clone the repository.
+2. Open the repository in RStudio and set the working directory to the repository root. You can open `vignette-RockPaperScissors.Rproj` to use the included RStudio project.
+3. Install the required R packages: `dplyr`, `readr`, and `ggplot2`.
+
+   ```r
+   install.packages(c("dplyr", "readr", "ggplot2"))
+   ```
+
+4. Run the master script in R:
+
+   ```r
+   source("scripts/vignette-script.R")
+   ```
+
+   Or run it from a terminal opened at the repository root:
+
+   ```sh
+   Rscript scripts/vignette-script.R
+   ```
+
+The master script regenerates the processed datasets, Markov matrices, predictions, evaluation tables, and figures.
