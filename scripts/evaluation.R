@@ -59,3 +59,6 @@ outcome_comparison <- outcome_predictions |>
 
 #Export game outcome model comparison
 write.csv(outcome_comparison, "results/outcome_comparison.csv", row.names = TRUE)
+
+#creating deliverables directory for teaching materials
+dir.create("deliverables", showWarnings = FALSE)
