@@ -9,6 +9,7 @@ date: today
 
 format:
   html:
+    embed-resources: true
     toc: true
     toc-location: left
     toc-depth: 3

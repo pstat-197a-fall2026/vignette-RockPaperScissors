@@ -17,6 +17,8 @@ We evaluate the models using individual move prediction accuracy, joint move pre
 
 ## Repository Contents
 
+- [`vignette.qmd`](vignette.qmd) is the Quarto source for the teaching vignette, including the explanations and runnable R code.
+- [`vignette.html`](vignette.html) is the rendered vignette with embedded resources. Open it in a browser to read the walkthrough.
 - `data/raw/` contains the original Rock-Paper-Scissors dataset, `Games-Data.csv`, with 300 consecutive rounds.
 - `data/processed/` contains `cleaned_games.csv`, `train.csv`, and `test.csv`.
 - `scripts/drafts/` contains the individual R scripts for exploratory data analysis, preprocessing, Markov model estimation, move prediction, game outcome prediction, evaluation, and visualization.
@@ -36,10 +38,10 @@ We evaluate the models using individual move prediction accuracy, joint move pre
 
 1. Download or clone the repository.
 2. Open the repository in RStudio and set the working directory to the repository root. You can open `vignette-RockPaperScissors.Rproj` to use the included RStudio project.
-3. Install the required R packages: `dplyr`, `readr`, and `ggplot2`.
+3. Make sure Quarto is installed and the `quarto` command is available in your terminal. Install the R packages used by the analysis and vignette:
 
    ```r
-   install.packages(c("dplyr", "readr", "ggplot2"))
+   install.packages(c("dplyr", "readr", "ggplot2", "knitr", "rmarkdown"))
    ```
 
 4. Run the master script in R:
@@ -54,4 +56,12 @@ We evaluate the models using individual move prediction accuracy, joint move pre
    Rscript scripts/vignette-script.R
    ```
 
-The master script regenerates the processed datasets, Markov matrices, predictions, evaluation tables, and figures.
+   The master script regenerates the processed datasets, Markov matrices, predictions, evaluation tables, and figures.
+
+5. After the script finishes, render the vignette from a terminal in the repository root:
+
+   ```sh
+   quarto render vignette.qmd --to html
+   ```
+
+   This runs the vignette's R code and writes `vignette.html` to the repository root. Open the HTML file in a browser to view the result.
