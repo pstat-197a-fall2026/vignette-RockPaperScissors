@@ -186,3 +186,54 @@ move_plot <- ggplot(move_accuracy_c2, aes(x = player, y = accuracy, fill = playe
 ggsave("results/figures/candidate_model_2_move_accuracy.png",
        move_plot, width = 6, height = 5, dpi = 300, bg = "white")
 
+
+outcome_comparison_c1 <- outcome_comparison[1, ]
+
+outcome_plot_c1 <- ggplot(outcome_comparison_c1,
+                          aes(model, outcome_accuracy, fill = model)) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = percent(outcome_accuracy)),
+            vjust = -0.5, size = 4) +
+  scale_fill_manual(values = model_colors, guide = "none") +
+  scale_y_continuous(
+    labels = percent,
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.2),
+    expand = expansion(mult = c(0, 0.02))
+  ) +
+  labs(
+    title = "Game outcome prediction accuracy",
+    subtitle = "Candidate Model 1 | Test rounds 241-300 (60 rounds)",
+    x = "Model",
+    y = "Accuracy"
+  )
+
+ggsave("results/figures/outcome_accuracy_c1.png",
+       outcome_plot_c1, width = 7, height = 5,
+       dpi = 300, bg = "white")
+
+
+outcome_comparison_c2 <- outcome_comparison[2, ]
+
+outcome_plot_c2 <- ggplot(outcome_comparison_c2,
+                          aes(model, outcome_accuracy, fill = model)) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = percent(outcome_accuracy)),
+            vjust = -0.5, size = 4) +
+  scale_fill_manual(values = model_colors, guide = "none") +
+  scale_y_continuous(
+    labels = percent,
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.2),
+    expand = expansion(mult = c(0, 0.02))
+  ) +
+  labs(
+    title = "Game outcome prediction accuracy",
+    subtitle = "Candidate Model 2 | Test rounds 241-300 (60 rounds)",
+    x = "Model",
+    y = "Accuracy"
+  )
+
+ggsave("results/figures/outcome_accuracy_c2.png",
+       outcome_plot_c2, width = 7, height = 5,
+       dpi = 300, bg = "white")
