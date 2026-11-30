@@ -146,6 +146,12 @@ window.Quarto = {
   <li><a href="#predicting-game-outcomes" id="toc-predicting-game-outcomes" class="nav-link" data-scroll-target="#predicting-game-outcomes"><span class="header-section-number">4.2</span> Predicting Game Outcomes</a></li>
   <li><a href="#evaluation-metrics-and-baseline" id="toc-evaluation-metrics-and-baseline" class="nav-link" data-scroll-target="#evaluation-metrics-and-baseline"><span class="header-section-number">4.3</span> Evaluation Metrics and Baseline</a></li>
   </ul></li>
+  <li><a href="#discussion-and-limitations" id="toc-discussion-and-limitations" class="nav-link" data-scroll-target="#discussion-and-limitations"><span class="header-section-number">5</span> Discussion and Limitations</a>
+  <ul class="collapse">
+  <li><a href="#how-did-the-two-models-compare" id="toc-how-did-the-two-models-compare" class="nav-link" data-scroll-target="#how-did-the-two-models-compare"><span class="header-section-number">5.1</span> How Did the Two Models Compare?</a></li>
+  <li><a href="#what-limits-these-findings" id="toc-what-limits-these-findings" class="nav-link" data-scroll-target="#what-limits-these-findings"><span class="header-section-number">5.2</span> What Limits These Findings?</a></li>
+  <li><a href="#what-should-we-test-next" id="toc-what-should-we-test-next" class="nav-link" data-scroll-target="#what-should-we-test-next"><span class="header-section-number">5.3</span> What Should We Test Next?</a></li>
+  </ul></li>
   </ul>
 </nav>
 </div>
@@ -1295,6 +1301,23 @@ Figure&nbsp;4: Round outcome prediction accuracy for both candidates.
 </figure>
 </div>
 <p>Candidate 1 matched the observed outcome in 19 of 60 rounds (31.7%), and Candidate 2 matched it in 25 of 60 rounds (41.7%). The next section discusses what these differences tell us about the models and these particular test rounds.</p>
+</section>
+</section>
+<section id="discussion-and-limitations" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Discussion and Limitations</h1>
+<section id="how-did-the-two-models-compare" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="how-did-the-two-models-compare"><span class="header-section-number">5.1</span> How Did the Two Models Compare?</h2>
+<p><strong>Did using the previous outcome improve predictions?</strong> Across the 60 test rounds, both Markov models exceeded the 33.33% uniform guessing baseline for each player’s move. This baseline gives each possible move equal probability, so exceeding it could also reflect a preference for a particular move. Adding the previous outcome increased Ryan’s move accuracy from 36.7% to 46.7% and round outcome accuracy from 31.7% (19/60) to 41.7% (25/60). Anna’s move accuracy was higher with Candidate 1, at 43.3% compared with 36.7% for Candidate 2. On these test rounds, the benefit of adding the previous outcome depended on the player and on what we were trying to predict.</p>
+<p><strong>How can a model predict the right outcome with both moves wrong?</strong> Joint move accuracy was 16.7% for Candidate 1 and 18.3% for Candidate 2. For each model, round outcome accuracy was higher than joint move accuracy. A model can predict the correct win, loss, or tie even when it gets one or both moves wrong. In Round 248, Candidate 1 predicted Rock for Ryan and Paper for Anna. Ryan actually threw Scissors and Anna threw Rock. Both pairs give Ryan a loss, so the model got the outcome right even though it missed both moves. Candidate 2 also predicted 32 Ryan wins, compared with 21 actual wins. Those totals describe how often Ryan was predicted to win and how often he actually won. Outcome accuracy measures whether the prediction matched on each individual round.</p>
+</section>
+<section id="what-limits-these-findings" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="what-limits-these-findings"><span class="header-section-number">5.2</span> What Limits These Findings?</h2>
+<p>The data come from one continuous session between two players, with only 60 rounds held out for testing. For each player, Candidate 1 spreads 239 training transitions across three rows, averaging about 80 observations per row. Candidate 2 spreads those transitions across nine rows, averaging fewer than 27. Some rows have even fewer observations. For example, after Ryan threw Scissors and lost, his next move was Rock 11 times, Paper zero times, and Scissors seven times. Laplace add-one smoothing gives fitted probabilities of 57.1% for Rock and 4.8% for Paper in that row. Smoothing gives every move a positive probability, but estimates based on 18 observations can still be sensitive to which rounds are included in training.</p>
+<p>Both models predict the players separately and use information from only the immediately preceding round. Candidate 2 includes the player’s previous outcome, so it has some information about the opponent’s play, but neither model uses the opponent’s previous move directly as an input. After the session, Ryan and Anna recalled stretches when they tried to anticipate each other using the opponent’s moves. They also recalled stretches of wins and losses. These observations suggest questions about opponent history and longer patterns that the two models did not test.</p>
+</section>
+<section id="what-should-we-test-next" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="what-should-we-test-next"><span class="header-section-number">5.3</span> What Should We Test Next?</h2>
+<p>We could collect more independent sessions and include more players, then compare the two candidates across several chronological train and test splits. This would show whether the gains from conditioning on the previous outcome recur in other test periods or for other players. To follow up on what Ryan and Anna noticed during play, we could also compare the current models with one that uses the opponent’s previous move, scoring all models on the same held-out rounds.</p>
 </section>
 </section>
 
