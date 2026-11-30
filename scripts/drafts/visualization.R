@@ -112,3 +112,77 @@ outcome_count_table <- data.frame(
 )
 cat("\nPredicted and actual outcome counts (Ryan's perspective)\n")
 print(outcome_count_table, row.names = FALSE)
+
+
+
+move_accuracy_c1 <- data.frame(
+  player = c("Ryan", "Anna"),
+  accuracy = c(
+    model_comparison$ryan_accuracy[1],
+    model_comparison$anna_accuracy[1]
+  )
+)
+
+move_accuracy_c1$player <- factor(move_accuracy_c1$player, levels = c("Ryan", "Anna"))
+
+move_plot <- ggplot(move_accuracy_c1, aes(x = player, y = accuracy, fill = player)) +
+  geom_col(width = 0.7) +
+  geom_hline(yintercept = 1 / 3, linetype = "dashed", color = "#444444") +
+  geom_text(aes(label = percent(accuracy)),
+            vjust = -0.5, size = 4) +
+  scale_fill_manual(values = c("Ryan" = "#4E79A7", "Anna" = "#E15759")) +
+  scale_y_continuous(
+    labels = percent,
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.2),
+    expand = expansion(mult = c(0, 0.02))
+  ) +
+  labs(
+    title = "Move prediction accuracy",
+    subtitle = "Candidate Model 1 | Test rounds 241-300 (60 rounds)",
+    x = "Player",
+    y = "Accuracy",
+    caption = "Dashed line: theoretical random move prediction baseline (33.3%)."
+  ) +
+  theme(legend.position = "none")
+
+ggsave("results/figures/candidate_model_1_move_accuracy.png",
+       move_plot, width = 6, height = 5, dpi = 300, bg = "white")
+
+
+
+
+move_accuracy_c2 <- data.frame(
+  player = c("Ryan", "Anna"),
+  accuracy = c(
+    model_comparison$ryan_accuracy[2],
+    model_comparison$anna_accuracy[2]
+  )
+)
+
+move_accuracy_c2$player <- factor(move_accuracy_c2$player, levels = c("Ryan", "Anna"))
+
+move_plot <- ggplot(move_accuracy_c2, aes(x = player, y = accuracy, fill = player)) +
+  geom_col(width = 0.7) +
+  geom_hline(yintercept = 1 / 3, linetype = "dashed", color = "#444444") +
+  geom_text(aes(label = percent(accuracy)),
+            vjust = -0.5, size = 4) +
+  scale_fill_manual(values = c("Ryan" = "#4E79A7", "Anna" = "#E15759")) +
+  scale_y_continuous(
+    labels = percent,
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.2),
+    expand = expansion(mult = c(0, 0.02))
+  ) +
+  labs(
+    title = "Move prediction accuracy",
+    subtitle = "Candidate Model 2 | Test rounds 241-300 (60 rounds)",
+    x = "Player",
+    y = "Accuracy",
+    caption = "Dashed line: theoretical random move prediction baseline (33.3%)."
+  ) +
+  theme(legend.position = "none")
+
+ggsave("results/figures/candidate_model_2_move_accuracy.png",
+       move_plot, width = 6, height = 5, dpi = 300, bg = "white")
+
