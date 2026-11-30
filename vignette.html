@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Anna Calkins">
+<meta name="author" content="Aileen Tao">
+<meta name="author" content="Luke Drushell">
+<meta name="author" content="Ryan Chang">
+<meta name="dcterms.date" content="2026-11-29">
+
+<title>Predicting Rock-Paper-Scissors Moves and Game Outcomes Using Markov Chain Models</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="vignette_files/libs/clipboard/clipboard.min.js"></script>
+<script src="vignette_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="vignette_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="vignette_files/libs/quarto-html/popper.min.js"></script>
+<script src="vignette_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="vignette_files/libs/quarto-html/anchor.min.js"></script>
+<link href="vignette_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="vignette_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="vignette_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="vignette_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="vignette_files/libs/bootstrap/bootstrap-62e2d20df198e8a01bb734742f2e28cf.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article toc-left">
+<div id="quarto-sidebar-toc-left" class="sidebar toc-left">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a>
+  <ul class="collapse">
+  <li><a href="#background-and-motivation" id="toc-background-and-motivation" class="nav-link" data-scroll-target="#background-and-motivation"><span class="header-section-number">1.1</span> Background and Motivation</a></li>
+  <li><a href="#what-is-a-markov-chain" id="toc-what-is-a-markov-chain" class="nav-link" data-scroll-target="#what-is-a-markov-chain"><span class="header-section-number">1.2</span> What Is a Markov Chain?</a></li>
+  <li><a href="#learning-objectives" id="toc-learning-objectives" class="nav-link" data-scroll-target="#learning-objectives"><span class="header-section-number">1.3</span> Learning Objectives</a></li>
+  </ul></li>
+  <li><a href="#data-description-and-preprocessing" id="toc-data-description-and-preprocessing" class="nav-link" data-scroll-target="#data-description-and-preprocessing"><span class="header-section-number">2</span> Data Description and Preprocessing</a>
+  <ul class="collapse">
+  <li><a href="#dataset-overview" id="toc-dataset-overview" class="nav-link" data-scroll-target="#dataset-overview"><span class="header-section-number">2.1</span> Dataset Overview</a></li>
+  <li><a href="#preprocessing-and-lagged-variables" id="toc-preprocessing-and-lagged-variables" class="nav-link" data-scroll-target="#preprocessing-and-lagged-variables"><span class="header-section-number">2.2</span> Preprocessing and Lagged Variables</a></li>
+  <li><a href="#chronological-training-and-test-split" id="toc-chronological-training-and-test-split" class="nav-link" data-scroll-target="#chronological-training-and-test-split"><span class="header-section-number">2.3</span> Chronological Training and Test Split</a></li>
+  </ul></li>
+  <li><a href="#building-the-markov-models" id="toc-building-the-markov-models" class="nav-link" data-scroll-target="#building-the-markov-models"><span class="header-section-number">3</span> Building the Markov Models</a>
+  <ul class="collapse">
+  <li><a href="#laplace-add-one-smoothing" id="toc-laplace-add-one-smoothing" class="nav-link" data-scroll-target="#laplace-add-one-smoothing"><span class="header-section-number">3.1</span> Laplace Add-One Smoothing</a></li>
+  <li><a href="#candidate-1-first-order-markov-model-33" id="toc-candidate-1-first-order-markov-model-33" class="nav-link" data-scroll-target="#candidate-1-first-order-markov-model-33"><span class="header-section-number">3.2</span> Candidate 1: First-Order Markov Model (3×3)</a></li>
+  <li><a href="#candidate-2-outcome-conditioned-model-93" id="toc-candidate-2-outcome-conditioned-model-93" class="nav-link" data-scroll-target="#candidate-2-outcome-conditioned-model-93"><span class="header-section-number">3.3</span> Candidate 2: Outcome-Conditioned Model (9×3)</a></li>
+  <li><a href="#comparing-the-two-models" id="toc-comparing-the-two-models" class="nav-link" data-scroll-target="#comparing-the-two-models"><span class="header-section-number">3.4</span> Comparing the Two Models</a></li>
+  </ul></li>
+  <li><a href="#prediction-and-evaluation" id="toc-prediction-and-evaluation" class="nav-link" data-scroll-target="#prediction-and-evaluation"><span class="header-section-number">4</span> Prediction and Evaluation</a>
+  <ul class="collapse">
+  <li><a href="#predicting-the-next-move" id="toc-predicting-the-next-move" class="nav-link" data-scroll-target="#predicting-the-next-move"><span class="header-section-number">4.1</span> Predicting the Next Move</a></li>
+  <li><a href="#predicting-game-outcomes" id="toc-predicting-game-outcomes" class="nav-link" data-scroll-target="#predicting-game-outcomes"><span class="header-section-number">4.2</span> Predicting Game Outcomes</a></li>
+  <li><a href="#evaluation-metrics-and-baseline" id="toc-evaluation-metrics-and-baseline" class="nav-link" data-scroll-target="#evaluation-metrics-and-baseline"><span class="header-section-number">4.3</span> Evaluation Metrics and Baseline</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Predicting Rock-Paper-Scissors Moves and Game Outcomes Using Markov Chain Models</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Authors</div>
+    <div class="quarto-title-meta-contents">
+             <p>Anna Calkins </p>
+             <p>Aileen Tao </p>
+             <p>Luke Drushell </p>
+             <p>Ryan Chang </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 29, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<section id="background-and-motivation" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="background-and-motivation"><span class="header-section-number">1.1</span> Background and Motivation</h2>
+<p>Rock beats Scissors, Scissors beats Paper, and Paper beats Rock. When both players throw the same move, the round ends in a tie. If a player threw Rock in the previous round, does knowing that help us predict their next move? Would our prediction change if we also knew that the player lost?</p>
+<p>If a player chooses uniformly and independently in every round, the previous round tells us nothing about the probabilities of their next move. But studies of repeated human play give us reasons to look at the previous round. <a href="https://doi.org/10.3390/g12030070">Brockbank and Vul (2021)</a> discuss how a player’s move can depend on earlier moves. <a href="https://doi.org/10.1038/srep05830">Wang, Xu, and Zhou (2014)</a> examine how players adjust their choices after a win, loss, or tie.</p>
+<p>In this lab, we use 300 consecutive rounds of Rock-Paper-Scissors played by Ryan and Anna. We compare two models for predicting each player’s next move. <strong>Candidate 1, the first-order Markov model,</strong> uses only that player’s move in the previous round. <strong>Candidate 2, the outcome-conditioned model,</strong> uses both that player’s previous move and whether they won, lost, or tied in that round. For each model, we use the two predicted moves to determine whether Ryan would win, lose, or tie in the next round. We then compare the predicted moves and outcomes with what actually happened in later rounds held out from training.</p>
+</section>
+<section id="what-is-a-markov-chain" class="level2" data-number="1.2">
+<h2 data-number="1.2" class="anchored" data-anchor-id="what-is-a-markov-chain"><span class="header-section-number">1.2</span> What Is a Markov Chain?</h2>
+<p>Think about the sequence of moves for one player. The player’s move in any given round is their <strong>state</strong>, which can be Rock, Paper, or Scissors. A <strong>transition</strong> goes from one round’s move to the next. Rock → Paper is a transition, and Rock → Rock is also a transition.</p>
+<p>In Candidate 1, once we know the player’s previous move, earlier moves do not change the model’s probabilities for the next move. This is the <strong>first-order Markov assumption</strong>. A transition matrix collects these probabilities in one place. See <a href="https://setosa.io/ev/markov-chains/">Powell and Lehe’s visual introduction to Markov chains</a> for another example.</p>
+<p>The table below uses hypothetical probabilities to show how to read a transition matrix. Each row represents the player’s previous move, and each column represents a possible next move. The probabilities in each row add up to 1.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Previous move ↓ / Next move →</th>
+<th style="text-align: right;">Rock</th>
+<th style="text-align: right;">Paper</th>
+<th style="text-align: right;">Scissors</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rock</td>
+<td style="text-align: right;">0.50</td>
+<td style="text-align: right;">0.30</td>
+<td style="text-align: right;">0.20</td>
+</tr>
+<tr class="even">
+<td>Paper</td>
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">0.40</td>
+<td style="text-align: right;">0.40</td>
+</tr>
+<tr class="odd">
+<td>Scissors</td>
+<td style="text-align: right;">0.30</td>
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">0.50</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Quick check.</strong> The player threw Rock in the previous round. According to the table, what is the probability that they throw Paper next?</p>
+<details>
+<summary>
+Show answer
+</summary>
+<p>
+Look at the <strong>Rock row</strong> and the <strong>Paper column</strong>. The entry is <strong>0.30</strong>, so the probability is <strong>30%</strong>.
+</p>
+</details>
+</section>
+<section id="learning-objectives" class="level2" data-number="1.3">
+<h2 data-number="1.3" class="anchored" data-anchor-id="learning-objectives"><span class="header-section-number">1.3</span> Learning Objectives</h2>
+<p>By the end of this lab, you will be able to:</p>
+<ul>
+<li>Prepare a sequence of Rock-Paper-Scissors rounds for predicting the next move.</li>
+<li>Build two probability tables: one using the previous move and one also using the previous round’s result.</li>
+<li>Use those tables to predict both players’ next moves and the round outcome, then check how often the predictions are correct on rounds held out from training.</li>
+</ul>
+</section>
+</section>
+<section id="data-description-and-preprocessing" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Data Description and Preprocessing</h1>
+<section id="dataset-overview" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="dataset-overview"><span class="header-section-number">2.1</span> Dataset Overview</h2>
+<p>Our dataset contains 300 consecutive rounds of Rock-Paper-Scissors played by Ryan and Anna. Each row represents one round. The <code>Player 1</code> column records Ryan’s move, and the <code>Player 2</code> column records Anna’s move. The moves are coded as <code>R</code> for Rock, <code>P</code> for Paper, and <code>S</code> for Scissors.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Keep the original column names: "Player 1" and "Player 2".</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>games <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/raw/Games-Data.csv"</span>, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(games, <span class="dv">5</span>),</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"The first five rounds in the raw dataset."</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>The first five rounds in the raw dataset.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Player 1</th>
+<th style="text-align: left;">Player 2</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">R</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">P</td>
+<td style="text-align: left;">S</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">P</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">R</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">P</td>
+<td style="text-align: left;">S</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The rows are already in the order the rounds were played. We preserve that order so we can identify the round immediately before each one.</p>
+</section>
+<section id="preprocessing-and-lagged-variables" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="preprocessing-and-lagged-variables"><span class="header-section-number">2.2</span> Preprocessing and Lagged Variables</h2>
+<p>We number the rounds in play order, give each player’s move column a descriptive name, and standardize the move codes. We then use the two moves to determine the result of each round. When the moves match, both players receive <code>Tie</code>. Otherwise, the winner receives <code>Win</code> and the other player receives <code>Loss</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>cleaned_games <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">round =</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(games)),</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">ryan_move =</span> <span class="fu">toupper</span>(<span class="fu">trimws</span>(games[[<span class="st">"Player 1"</span>]])),</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">anna_move =</span> <span class="fu">toupper</span>(<span class="fu">trimws</span>(games[[<span class="st">"Player 2"</span>]]))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>ryan_wins <span class="ot">&lt;-</span> <span class="fu">with</span>(</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  cleaned_games,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  (ryan_move <span class="sc">==</span> <span class="st">"R"</span> <span class="sc">&amp;</span> anna_move <span class="sc">==</span> <span class="st">"S"</span>) <span class="sc">|</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    (ryan_move <span class="sc">==</span> <span class="st">"P"</span> <span class="sc">&amp;</span> anna_move <span class="sc">==</span> <span class="st">"R"</span>) <span class="sc">|</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    (ryan_move <span class="sc">==</span> <span class="st">"S"</span> <span class="sc">&amp;</span> anna_move <span class="sc">==</span> <span class="st">"P"</span>)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>ties <span class="ot">&lt;-</span> cleaned_games<span class="sc">$</span>ryan_move <span class="sc">==</span> cleaned_games<span class="sc">$</span>anna_move</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>cleaned_games<span class="sc">$</span>ryan_outcome <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  ties, <span class="st">"Tie"</span>, <span class="fu">ifelse</span>(ryan_wins, <span class="st">"Win"</span>, <span class="st">"Loss"</span>)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>cleaned_games<span class="sc">$</span>anna_outcome <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  ties, <span class="st">"Tie"</span>, <span class="fu">ifelse</span>(ryan_wins, <span class="st">"Loss"</span>, <span class="st">"Win"</span>)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Before predicting a round, we already know what each player threw in the previous round and whether they won, lost, or tied. We shift each move and outcome column down by one row so that this information appears on the row we want to predict. These new columns are called <em>lagged variables</em>. In the code below, <code>head(..., -1)</code> drops the final value and <code>c(NA, ...)</code> places a missing value at the start.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>cleaned_games<span class="sc">$</span>ryan_prev_move <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">head</span>(cleaned_games<span class="sc">$</span>ryan_move, <span class="sc">-</span><span class="dv">1</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>cleaned_games<span class="sc">$</span>anna_prev_move <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">head</span>(cleaned_games<span class="sc">$</span>anna_move, <span class="sc">-</span><span class="dv">1</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>cleaned_games<span class="sc">$</span>ryan_prev_outcome <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">head</span>(cleaned_games<span class="sc">$</span>ryan_outcome, <span class="sc">-</span><span class="dv">1</span>))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>cleaned_games<span class="sc">$</span>anna_prev_outcome <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">head</span>(cleaned_games<span class="sc">$</span>anna_outcome, <span class="sc">-</span><span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The table shows how the shift works for Ryan in the first two rounds.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>preview_columns <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"round"</span>, <span class="st">"ryan_move"</span>, <span class="st">"anna_move"</span>, <span class="st">"ryan_outcome"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ryan_prev_move"</span>, <span class="st">"ryan_prev_outcome"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>preview <span class="ot">&lt;-</span> <span class="fu">head</span>(cleaned_games[preview_columns], <span class="dv">2</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Show missing values explicitly in this preview.</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>preview[<span class="fu">is.na</span>(preview)] <span class="ot">&lt;-</span> <span class="st">"NA"</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  preview,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Round"</span>, <span class="st">"Ryan's move"</span>, <span class="st">"Anna's move"</span>, <span class="st">"Ryan's result"</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Ryan's previous move"</span>, <span class="st">"Ryan's previous result"</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"How Round 1 supplies the previous-round information for Round 2."</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>How Round 1 supplies the previous-round information for Round 2.</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 15%">
+<col style="width: 23%">
+<col style="width: 26%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Round</th>
+<th style="text-align: left;">Ryan’s move</th>
+<th style="text-align: left;">Anna’s move</th>
+<th style="text-align: left;">Ryan’s result</th>
+<th style="text-align: left;">Ryan’s previous move</th>
+<th style="text-align: left;">Ryan’s previous result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">Tie</td>
+<td style="text-align: left;">NA</td>
+<td style="text-align: left;">NA</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">P</td>
+<td style="text-align: left;">S</td>
+<td style="text-align: left;">Loss</td>
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">Tie</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Round 1 has no previous round in the dataset, so its lagged values are <code>NA</code>. Both players threw Rock in Round 1, so it ended in a tie. In the Round 2 row, Ryan’s previous move is therefore <code>R</code> and his previous result is <code>Tie</code>. Anna’s lagged columns carry the same information about her own move and result.</p>
+</section>
+<section id="chronological-training-and-test-split" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="chronological-training-and-test-split"><span class="header-section-number">2.3</span> Chronological Training and Test Split</h2>
+<p>We use Rounds 1–240 as the training period and Rounds 241–300 as the test period. Splitting the data chronologically lets us fit the models on earlier rounds and evaluate their predictions on later rounds.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> <span class="fu">subset</span>(cleaned_games, round <span class="sc">&gt;=</span> <span class="dv">2</span> <span class="sc">&amp;</span> round <span class="sc">&lt;=</span> <span class="dv">240</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> <span class="fu">subset</span>(cleaned_games, round <span class="sc">&gt;=</span> <span class="dv">241</span> <span class="sc">&amp;</span> round <span class="sc">&lt;=</span> <span class="dv">300</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>split_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Purpose =</span> <span class="fu">c</span>(</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Training period"</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Usable rows for model fitting"</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Held-out test rounds"</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">Rounds =</span> <span class="fu">c</span>(<span class="st">"1–240"</span>, <span class="st">"2–240"</span>, <span class="st">"241–300"</span>),</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">Rows =</span> <span class="fu">c</span>(<span class="fu">sum</span>(cleaned_games<span class="sc">$</span>round <span class="sc">&lt;=</span> <span class="dv">240</span>), <span class="fu">nrow</span>(train), <span class="fu">nrow</span>(test))</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  split_summary,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Chronological training and test split."</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Chronological training and test split.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Purpose</th>
+<th style="text-align: left;">Rounds</th>
+<th style="text-align: right;">Rows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Training period</td>
+<td style="text-align: left;">1–240</td>
+<td style="text-align: right;">240</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Usable rows for model fitting</td>
+<td style="text-align: left;">2–240</td>
+<td style="text-align: right;">239</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Held-out test rounds</td>
+<td style="text-align: left;">241–300</td>
+<td style="text-align: right;">60</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Each row used for model fitting needs an observed previous round. We therefore exclude the Round 1 row from <code>train</code>, leaving 239 usable rows. Round 1 remains in <code>cleaned_games</code>, and its moves and outcomes contribute through the lagged columns in Round 2. The first transition used for fitting is from Round 1 to Round 2.</p>
+<p>We create the lagged columns before splitting the data, so Round 241, the first test round, carries the observed moves and outcomes from Round 240. Throughout the 60 test rounds, we keep the fitted models fixed and use the actual information from the preceding round to make each prediction. We then compare the prediction with the moves and outcome observed in that round.</p>
+</section>
+</section>
+<section id="building-the-markov-models" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Building the Markov Models</h1>
+<p>To predict a player’s next move, we start with what we observed in the immediately preceding round. In Candidate 1, the state is the player’s move. If Ryan threw Rock in Round 240, we read the Rock row of his transition matrix to get the probabilities of Rock, Paper, and Scissors for Round 241. Once Round 241 has been played, his observed move tells us which row to use for Round 242. We estimate the matrix once from the training data, so its probabilities stay fixed throughout testing.</p>
+<p>To fill the matrix, we use the 239 pairs of adjacent rounds in the training data, from Rounds 1 and 2 through Rounds 239 and 240. Each pair tells us what a player threw and what they threw immediately afterward. Every time Ryan throws Rock and then Paper, we count one transition in the Rock row and Paper column. Pooling examples that start with Rock lets us estimate the distribution of the next move after Rock. We do the same for Paper and Scissors. The training rounds determine the probabilities in the table. The most recent observed round determines which row we read for a prediction.</p>
+<section id="laplace-add-one-smoothing" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="laplace-add-one-smoothing"><span class="header-section-number">3.1</span> Laplace Add-One Smoothing</h2>
+<p>When a row contains observations, we can estimate each probability by dividing its count by the row total. If a move never appeared under that row’s conditions, its estimated probability would be zero, even though it could occur in a future round. If the entire row had no observations, its total would be zero and the relative frequencies would be undefined.</p>
+<p>We give all three possible next moves the same positive extra count. This gives every move a positive probability and preserves the order of the original counts. The extra count per cell is the smoothing parameter <span class="math inline">\(\alpha\)</span>. We use standard Laplace add-one smoothing and set <span class="math inline">\(\alpha=1\)</span> for both models. One extra count per move is easy to account for, and we use this setting throughout the analysis. A smaller positive value would keep the estimates closer to the observed frequencies in rows with data. A larger value would pull the probabilities closer to an even split. With the same <span class="math inline">\(\alpha\)</span>, the extra counts have a larger effect on rows with fewer observations. See <a href="https://jamielittle.uk/modules/mlrd/03-statistical-classification/05-laplace-smoothing/">Jamie Little’s explanation of Laplace add-one smoothing</a>.</p>
+<p>Let <span class="math inline">\(n\)</span> be the observed count in a cell and <span class="math inline">\(N\)</span> the observed total for its row. Adding <span class="math inline">\(\alpha\)</span> to each of the three cells increases the row total by <span class="math inline">\(3\alpha\)</span>. We divide each adjusted count by that new total.</p>
+<p><span class="math display">\[
+\widehat p = \frac{n+\alpha}{N+3\alpha}
+= \frac{n+1}{N+3}
+\qquad \text{when } \alpha=1.
+\]</span></p>
+<p>Consider a hypothetical row with four Rock observations, two Paper observations, and zero Scissors observations. Adding one to each count changes the total from six to nine.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Step</th>
+<th style="text-align: right;">Rock</th>
+<th style="text-align: right;">Paper</th>
+<th style="text-align: right;">Scissors</th>
+<th style="text-align: right;">Row total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Observed counts</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>Probabilities without smoothing</td>
+<td style="text-align: right;"><span class="math inline">\(4/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(0/6\)</span></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>Counts after adding one</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td>Probabilities with add-one smoothing</td>
+<td style="text-align: right;"><span class="math inline">\(5/9\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(3/9\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(1/9\)</span></td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p>Scissors receives a probability of <span class="math inline">\(1/9\)</span> in this example. We set <span class="math inline">\(\alpha\)</span> in advance, and the training counts in each row determine its fitted probabilities.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>add_one_smoothing <span class="ot">&lt;-</span> <span class="cf">function</span>(counts) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  alpha <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  smoothed_counts <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(counts) <span class="sc">+</span> alpha</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  smoothed_counts <span class="sc">/</span> <span class="fu">rowSums</span>(smoothed_counts)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The function converts the count table to a matrix and adds one to every cell. Then it computes the adjusted total of each row with <code>rowSums()</code> and divides each cell by its own row’s total. The three probabilities in each row therefore sum to one.</p>
+</section>
+<section id="candidate-1-first-order-markov-model-33" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="candidate-1-first-order-markov-model-33"><span class="header-section-number">3.2</span> Candidate 1: First-Order Markov Model (3×3)</h2>
+<p>For each player, the previous move selects a row and the current move selects a column. In Ryan’s training data, a row with <code>ryan_prev_move</code> equal to <code>R</code> and <code>ryan_move</code> equal to <code>P</code> contributes one count to Rock → Paper. We repeat this for every training row and use Anna’s own move columns to build her table. Each player gets three rows for the previous move and three columns for the next move.</p>
+<p>Let <span class="math inline">\(X_t\)</span> denote a player’s move in round <span class="math inline">\(t\)</span>. Let <span class="math inline">\(n_{ij}\)</span> count the transitions from move <span class="math inline">\(i\)</span> to move <span class="math inline">\(j\)</span>, and let <span class="math inline">\(N_i\)</span> count all transitions starting with move <span class="math inline">\(i\)</span>. The fitted probability of move <span class="math inline">\(j\)</span> given previous move <span class="math inline">\(i\)</span> is</p>
+<p><span class="math display">\[
+\widehat P(X_t=j\mid X_{t-1}=i)
+= \frac{n_{ij}+1}{N_i+3}.
+\]</span></p>
+<p>Ryan has 94 training examples with Rock as the previous move. In those examples, his next move was Rock 46 times, Paper 24 times, and Scissors 24 times. Since we are estimating what happens after Rock, the denominator starts with these 94 examples. Adding one to each count gives 47, 25, and 25, for a new row total of 97. The Paper cell is therefore</p>
+<p><span class="math display">\[
+\widehat P(X_t=P\mid X_{t-1}=R)
+= \frac{24+1}{94+3}
+= \frac{25}{97}
+\approx 0.258.
+\]</span></p>
+<p>The code pairs the previous and current moves with <code>table()</code>. Setting the factor levels to <code>moves</code> keeps all three moves in the table in the same order, even if a combination has a count of zero.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>moves <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"R"</span>, <span class="st">"P"</span>, <span class="st">"S"</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ryan_counts_3x3 <span class="ot">&lt;-</span> <span class="fu">table</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">previous =</span> <span class="fu">factor</span>(train<span class="sc">$</span>ryan_prev_move, <span class="at">levels =</span> moves),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">next_move =</span> <span class="fu">factor</span>(train<span class="sc">$</span>ryan_move, <span class="at">levels =</span> moves)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>anna_counts_3x3 <span class="ot">&lt;-</span> <span class="fu">table</span>(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">previous =</span> <span class="fu">factor</span>(train<span class="sc">$</span>anna_prev_move, <span class="at">levels =</span> moves),</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">next_move =</span> <span class="fu">factor</span>(train<span class="sc">$</span>anna_move, <span class="at">levels =</span> moves)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.matrix</span>(ryan_counts_3x3)[<span class="st">"R"</span>, , <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Ryan's observed next moves after Rock."</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Ryan’s observed next moves after Rock.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">R</th>
+<th style="text-align: right;">P</th>
+<th style="text-align: right;">S</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">R</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">24</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The preview shows the three counts we used in the hand calculation. We now apply the same calculation to every row of both players’ tables. This gives us two fitted matrices to use in the prediction section.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>ryan_trans_mat <span class="ot">&lt;-</span> <span class="fu">add_one_smoothing</span>(ryan_counts_3x3)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>anna_trans_mat <span class="ot">&lt;-</span> <span class="fu">add_one_smoothing</span>(anna_counts_3x3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="fig-candidate-1" class="quarto-layout-panel">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-candidate-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/figures/ryan_transition_heatmap.png" class="img-fluid figure-img"></p>
+<figcaption>Ryan</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/figures/anna_transition_heatmap.png" class="img-fluid figure-img"></p>
+<figcaption>Anna</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-candidate-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Candidate 1 transition probabilities for Ryan and Anna.
+</figcaption>
+</figure>
+</div>
+<p>Both heatmaps use the same probability scale. In Ryan’s heatmap, the Rock row and Paper column show 0.258, the rounded value of <span class="math inline">\(25/97\)</span>. Anna’s matrix uses the same calculation on her own training records. All nine previous-move and next-move combinations occurred at least once for each player, and we applied the same smoothing rule to both matrices.</p>
+</section>
+<section id="candidate-2-outcome-conditioned-model-93" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="candidate-2-outcome-conditioned-model-93"><span class="header-section-number">3.3</span> Candidate 2: Outcome-Conditioned Model (9×3)</h2>
+<p>Candidate 2 uses the player’s move and outcome from the immediately preceding round. For example, it splits Ryan’s 94 examples after Rock into three groups based on whether he won, lost, or tied in the round when he threw Rock. We split the Paper and Scissors examples the same way. This gives each player nine rows and three columns. To calculate a cell, we first count all examples that match the row’s previous move and outcome. Within that group, we count how many times the player threw the next move named by the column. We then add one to the cell count and three to the row total.</p>
+<p>Let <span class="math inline">\(Y_{t-1}\)</span> be the player’s outcome in the previous round. Let <span class="math inline">\(n_{ikj}\)</span> count the examples with previous move <span class="math inline">\(i\)</span>, previous outcome <span class="math inline">\(k\)</span>, and current move <span class="math inline">\(j\)</span>. Let <span class="math inline">\(N_{ik}\)</span> count all examples with previous move <span class="math inline">\(i\)</span> and outcome <span class="math inline">\(k\)</span>. The estimated probability is</p>
+<p><span class="math display">\[
+\widehat P(X_t=j\mid X_{t-1}=i,\;Y_{t-1}=k)
+= \frac{n_{ikj}+1}{N_{ik}+3}.
+\]</span></p>
+<p>For example, to estimate the chance that Ryan throws Paper after throwing Rock and losing, we use the <code>R_Loss</code> row. That row contains 21 Rock, 9 Paper, and 8 Scissors observations. This gives us 9 observations in the Paper cell and 38 in the whole row.</p>
+<p><span class="math display">\[
+\widehat P(X_t=P\mid X_{t-1}=R,\;Y_{t-1}=\mathrm{Loss})
+= \frac{9+1}{38+3}
+= \frac{10}{41}
+\approx 0.244.
+\]</span></p>
+<p>In R, we use <code>paste()</code> to join the previous move and outcome with an underscore, so <code>R</code> and <code>Loss</code> become <code>R_Loss</code>. We list all nine labels in advance so the count tables always include every row in the same order. Then we use <code>table()</code> to count each pairing of a row label and a next move.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>outcomes <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Win"</span>, <span class="st">"Loss"</span>, <span class="st">"Tie"</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>previous_states <span class="ot">&lt;-</span> <span class="fu">paste</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rep</span>(moves, <span class="at">each =</span> <span class="fu">length</span>(outcomes)),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rep</span>(outcomes, <span class="at">times =</span> <span class="fu">length</span>(moves)),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">sep =</span> <span class="st">"_"</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>ryan_previous_state <span class="ot">&lt;-</span> <span class="fu">paste</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  train<span class="sc">$</span>ryan_prev_move, train<span class="sc">$</span>ryan_prev_outcome, <span class="at">sep =</span> <span class="st">"_"</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>anna_previous_state <span class="ot">&lt;-</span> <span class="fu">paste</span>(</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  train<span class="sc">$</span>anna_prev_move, train<span class="sc">$</span>anna_prev_outcome, <span class="at">sep =</span> <span class="st">"_"</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>ryan_counts_9x3 <span class="ot">&lt;-</span> <span class="fu">table</span>(</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">previous =</span> <span class="fu">factor</span>(ryan_previous_state, <span class="at">levels =</span> previous_states),</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">next_move =</span> <span class="fu">factor</span>(train<span class="sc">$</span>ryan_move, <span class="at">levels =</span> moves)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>anna_counts_9x3 <span class="ot">&lt;-</span> <span class="fu">table</span>(</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">previous =</span> <span class="fu">factor</span>(anna_previous_state, <span class="at">levels =</span> previous_states),</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">next_move =</span> <span class="fu">factor</span>(train<span class="sc">$</span>anna_move, <span class="at">levels =</span> moves)</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>rock_states <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"R_Win"</span>, <span class="st">"R_Loss"</span>, <span class="st">"R_Tie"</span>)</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.matrix</span>(ryan_counts_9x3)[rock_states, , <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Ryan's observed next moves after Rock, grouped by previous outcome."</span></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Ryan’s observed next moves after Rock, grouped by previous outcome.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">R</th>
+<th style="text-align: right;">P</th>
+<th style="text-align: right;">S</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">R_Win</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R_Loss</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R_Tie</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">7</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The Paper counts across <code>R_Win</code>, <code>R_Loss</code>, and <code>R_Tie</code> are 8, 9, and 7. They add up to the 24 Rock → Paper examples in Candidate 1. Candidate 2 uses only the 38 examples in <code>R_Loss</code> for the estimate we just calculated, while Candidate 1 uses all 94 examples after Rock.</p>
+<p>We reuse the smoothing function to fit both players’ conditional probability tables. Each cell uses its own row’s adjusted total.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>ryan_cond_mat <span class="ot">&lt;-</span> <span class="fu">add_one_smoothing</span>(ryan_counts_9x3)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>anna_cond_mat <span class="ot">&lt;-</span> <span class="fu">add_one_smoothing</span>(anna_counts_9x3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="fig-candidate-2" class="quarto-layout-panel">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-candidate-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/figures/ryan_conditional_heatmap.png" class="img-fluid figure-img"></p>
+<figcaption>Ryan</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/figures/anna_conditional_heatmap.png" class="img-fluid figure-img"></p>
+<figcaption>Anna</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-candidate-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Candidate 2 next-move probabilities by previous move and outcome for Ryan and Anna.
+</figcaption>
+</figure>
+</div>
+<p>Ryan’s <code>R_Loss</code> row shows 0.244 for Paper, as we calculated above. His <code>S_Loss</code> row shows a much lower value for Paper, 0.048. This cell had the only zero count across all four training count tables. In the 18 training examples after Ryan threw Scissors and lost, he next threw Rock 11 times, Paper zero times, and Scissors 7 times. Anna’s Candidate 2 table had observations in every cell.</p>
+<p>The smoothing rule turns Ryan’s counts of 11, 0, and 7 into 12, 1, and 8. The total increases from 18 to 21, so the probability for Paper comes from a single added count divided by 21.</p>
+<p><span class="math display">\[
+\widehat P(X_t=P\mid X_{t-1}=S,\;Y_{t-1}=\mathrm{Loss})
+= \frac{0+1}{18+3}
+= \frac{1}{21}
+\approx 0.048.
+\]</span></p>
+<p>The code below shows these three steps using the <code>S_Loss</code> row from the count and fitted probability tables.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>scissors_loss_counts <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(ryan_counts_9x3)[<span class="st">"S_Loss"</span>, ]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rbind</span>(</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Observed counts"</span> <span class="ot">=</span> scissors_loss_counts,</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Counts after adding one"</span> <span class="ot">=</span> scissors_loss_counts <span class="sc">+</span> <span class="dv">1</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Fitted probabilities"</span> <span class="ot">=</span> ryan_cond_mat[<span class="st">"S_Loss"</span>, ]</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Ryan's next moves after throwing Scissors and losing."</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Ryan’s next moves after throwing Scissors and losing.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">R</th>
+<th style="text-align: right;">P</th>
+<th style="text-align: right;">S</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Observed counts</td>
+<td style="text-align: right;">11.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">7.000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Counts after adding one</td>
+<td style="text-align: right;">12.000</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">8.000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fitted probabilities</td>
+<td style="text-align: right;">0.571</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.381</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Every row in our training tables has observations. If a row had zero observations for all three moves, the same rule would turn its counts into 1, 1, and 1, yielding <span class="math inline">\(1/3\)</span> for each move. The <code>S_Loss</code> row has 18 observations, so the fitted probability for Paper is <span class="math inline">\(1/21\)</span>. If Ryan throws Scissors and loses during testing, we use these already fitted probabilities to predict his next move.</p>
+</section>
+<section id="comparing-the-two-models" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="comparing-the-two-models"><span class="header-section-number">3.4</span> Comparing the Two Models</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Candidate 1</th>
+<th>Candidate 2</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>How we group training examples</td>
+<td>By previous move</td>
+<td>By previous move and outcome</td>
+</tr>
+<tr class="even">
+<td>How we select a row during testing</td>
+<td>Use the observed previous move</td>
+<td>Use the observed previous move and outcome</td>
+</tr>
+<tr class="odd">
+<td>Probability table per player</td>
+<td><span class="math inline">\(3\times3\)</span></td>
+<td><span class="math inline">\(9\times3\)</span></td>
+</tr>
+<tr class="even">
+<td>Smoothing</td>
+<td>Add one to each count</td>
+<td>Add one to each count</td>
+</tr>
+</tbody>
+</table>
+<p>Candidate 2 can distinguish what happens after a win, loss, or tie. It also divides the same training examples among more rows, so some of its probabilities are estimated from fewer observations. To see whether the extra information helps, we will use the observed moves and outcomes from Round 240 to predict Round 241, then apply the same procedure to all 60 held-out rounds.</p>
+</section>
+</section>
+<section id="prediction-and-evaluation" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Prediction and Evaluation</h1>
+<section id="predicting-the-next-move" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="predicting-the-next-move"><span class="header-section-number">4.1</span> Predicting the Next Move</h2>
+<p>Round 240 has already been played when we predict Round 241. Ryan threw Rock and won, while Anna threw Scissors and lost. Candidate 1 uses only the previous move, so we look up <code>R</code> in Ryan’s matrix and <code>S</code> in Anna’s matrix. Candidate 2 also uses each player’s own result, so we look up <code>R_Win</code> for Ryan and <code>S_Loss</code> for Anna. Each player uses their own fitted probabilities from <a href="#fig-candidate-1" class="quarto-xref">Figure&nbsp;1</a> and <a href="#fig-candidate-2" class="quarto-xref">Figure&nbsp;2</a>.</p>
+<p>Once we have the three probabilities from the selected row, we predict the move with the largest probability. If several moves share the largest probability, we choose uniformly at random among those moves. If <span class="math inline">\(\widehat p_t(j)\)</span> is the probability assigned to move <span class="math inline">\(j\)</span> by the selected row, the rule is</p>
+<p><span class="math display">\[
+\widehat X_t \in \operatorname*{arg\,max}_{j\in\{R,P,S\}}\widehat p_t(j).
+\]</span></p>
+<p>The function below takes a vector of three probabilities named by move. It finds the largest probability and collects the moves whose probabilities are within <code>1e-12</code> of it. This small tolerance accounts for floating-point rounding when checking for ties. The function returns the sole highest-probability move or samples one of the tied moves.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>select_best_move <span class="ot">&lt;-</span> <span class="cf">function</span>(probabilities) {</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  highest <span class="ot">&lt;-</span> <span class="fu">max</span>(probabilities)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  tied_moves <span class="ot">&lt;-</span> <span class="fu">names</span>(probabilities)[<span class="fu">abs</span>(probabilities <span class="sc">-</span> highest) <span class="sc">&lt;</span> <span class="fl">1e-12</span>]</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(tied_moves) <span class="sc">==</span> <span class="dv">1</span>) {</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(tied_moves)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sample</span>(tied_moves, <span class="at">size =</span> <span class="dv">1</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each row of <code>test</code> contains the previous round’s observed moves and results. For each candidate and player, we create the row label, retrieve that row from the player’s fitted table, and pass its three probabilities to <code>select_best_move()</code>. We set the random seed to 256 before running the predictions so ties can be resolved reproducibly. We generate all predictions once and extract Round 241 for the walkthrough. The same predictions are used later to score the models.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">256</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>candidate_1_moves <span class="ot">&lt;-</span> test <span class="sc">|&gt;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rowwise</span>() <span class="sc">|&gt;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">model =</span> <span class="st">"Candidate 1"</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">ryan_lookup =</span> ryan_prev_move,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">anna_lookup =</span> anna_prev_move,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">ryan_predicted_move =</span> <span class="fu">select_best_move</span>(ryan_trans_mat[ryan_lookup, ]),</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">anna_predicted_move =</span> <span class="fu">select_best_move</span>(anna_trans_mat[anna_lookup, ])</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">ungroup</span>()</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>candidate_2_moves <span class="ot">&lt;-</span> test <span class="sc">|&gt;</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rowwise</span>() <span class="sc">|&gt;</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">model =</span> <span class="st">"Candidate 2"</span>,</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">ryan_lookup =</span> <span class="fu">paste</span>(ryan_prev_move, ryan_prev_outcome, <span class="at">sep =</span> <span class="st">"_"</span>),</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">anna_lookup =</span> <span class="fu">paste</span>(anna_prev_move, anna_prev_outcome, <span class="at">sep =</span> <span class="st">"_"</span>),</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">ryan_predicted_move =</span> <span class="fu">select_best_move</span>(ryan_cond_mat[ryan_lookup, ]),</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">anna_predicted_move =</span> <span class="fu">select_best_move</span>(anna_cond_mat[anna_lookup, ])</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">ungroup</span>()</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>move_predictions <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">bind_rows</span>(candidate_1_moves, candidate_2_moves)</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>round_241_moves <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(move_predictions, round <span class="sc">==</span> <span class="dv">241</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The table below has one row per model and player. The Round 240 columns show the observed move and result. The matrix row column identifies the row we look up in that player’s table. The next three columns give the probabilities for each possible move in Round 241. The last column shows the move already selected for Round 241. The display code retrieves those probabilities and converts them to percentages. The prediction uses the full probabilities before rounding.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>move_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">R =</span> <span class="st">"Rock"</span>, <span class="at">P =</span> <span class="st">"Paper"</span>, <span class="at">S =</span> <span class="st">"Scissors"</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>lookup_display <span class="ot">&lt;-</span> <span class="cf">function</span>(model, player, previous_move, previous_outcome,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                           row_label, matrix, predicted_move) {</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  probabilities <span class="ot">&lt;-</span> matrix[row_label, ]</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">Model =</span> model,</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">Player =</span> player,</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Round 240 move"</span> <span class="ot">=</span> <span class="fu">unname</span>(move_names[previous_move]),</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Round 240 result"</span> <span class="ot">=</span> previous_outcome,</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Matrix row"</span> <span class="ot">=</span> row_label,</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(Rock)"</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.1f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> probabilities[<span class="st">"R"</span>]),</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(Paper)"</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.1f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> probabilities[<span class="st">"P"</span>]),</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(Scissors)"</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.1f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> probabilities[<span class="st">"S"</span>]),</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted move"</span> <span class="ot">=</span> <span class="fu">unname</span>(move_names[predicted_move]),</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">check.names =</span> <span class="cn">FALSE</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>c1 <span class="ot">&lt;-</span> round_241_moves[round_241_moves<span class="sc">$</span>model <span class="sc">==</span> <span class="st">"Candidate 1"</span>, ]</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>c2 <span class="ot">&lt;-</span> round_241_moves[round_241_moves<span class="sc">$</span>model <span class="sc">==</span> <span class="st">"Candidate 2"</span>, ]</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>round_241_lookup <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lookup_display</span>(c1<span class="sc">$</span>model, <span class="st">"Ryan"</span>, c1<span class="sc">$</span>ryan_prev_move, c1<span class="sc">$</span>ryan_prev_outcome,</span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>                 c1<span class="sc">$</span>ryan_lookup, ryan_trans_mat, c1<span class="sc">$</span>ryan_predicted_move),</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lookup_display</span>(c1<span class="sc">$</span>model, <span class="st">"Anna"</span>, c1<span class="sc">$</span>anna_prev_move, c1<span class="sc">$</span>anna_prev_outcome,</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>                 c1<span class="sc">$</span>anna_lookup, anna_trans_mat, c1<span class="sc">$</span>anna_predicted_move),</span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lookup_display</span>(c2<span class="sc">$</span>model, <span class="st">"Ryan"</span>, c2<span class="sc">$</span>ryan_prev_move, c2<span class="sc">$</span>ryan_prev_outcome,</span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a>                 c2<span class="sc">$</span>ryan_lookup, ryan_cond_mat, c2<span class="sc">$</span>ryan_predicted_move),</span>
+<span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lookup_display</span>(c2<span class="sc">$</span>model, <span class="st">"Anna"</span>, c2<span class="sc">$</span>anna_prev_move, c2<span class="sc">$</span>anna_prev_outcome,</span>
+<span id="cb14-31"><a href="#cb14-31" aria-hidden="true" tabindex="-1"></a>                 c2<span class="sc">$</span>anna_lookup, anna_cond_mat, c2<span class="sc">$</span>anna_predicted_move)</span>
+<span id="cb14-32"><a href="#cb14-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-33"><a href="#cb14-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-34"><a href="#cb14-34" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(round_241_lookup, <span class="at">caption =</span> <span class="st">"From Round 240 observations to Round 241 move predictions."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>From Round 240 observations to Round 241 move predictions.</caption>
+<colgroup>
+<col style="width: 11%">
+<col style="width: 6%">
+<col style="width: 14%">
+<col style="width: 16%">
+<col style="width: 10%">
+<col style="width: 7%">
+<col style="width: 8%">
+<col style="width: 11%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Player</th>
+<th style="text-align: left;">Round 240 move</th>
+<th style="text-align: left;">Round 240 result</th>
+<th style="text-align: left;">Matrix row</th>
+<th style="text-align: left;">P(Rock)</th>
+<th style="text-align: left;">P(Paper)</th>
+<th style="text-align: left;">P(Scissors)</th>
+<th style="text-align: left;">Predicted move</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Candidate 1</td>
+<td style="text-align: left;">Ryan</td>
+<td style="text-align: left;">Rock</td>
+<td style="text-align: left;">Win</td>
+<td style="text-align: left;">R</td>
+<td style="text-align: left;">48.5%</td>
+<td style="text-align: left;">25.8%</td>
+<td style="text-align: left;">25.8%</td>
+<td style="text-align: left;">Rock</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Candidate 1</td>
+<td style="text-align: left;">Anna</td>
+<td style="text-align: left;">Scissors</td>
+<td style="text-align: left;">Loss</td>
+<td style="text-align: left;">S</td>
+<td style="text-align: left;">39.3%</td>
+<td style="text-align: left;">40.5%</td>
+<td style="text-align: left;">20.2%</td>
+<td style="text-align: left;">Paper</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Candidate 2</td>
+<td style="text-align: left;">Ryan</td>
+<td style="text-align: left;">Rock</td>
+<td style="text-align: left;">Win</td>
+<td style="text-align: left;">R_Win</td>
+<td style="text-align: left;">42.4%</td>
+<td style="text-align: left;">27.3%</td>
+<td style="text-align: left;">30.3%</td>
+<td style="text-align: left;">Rock</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Candidate 2</td>
+<td style="text-align: left;">Anna</td>
+<td style="text-align: left;">Scissors</td>
+<td style="text-align: left;">Loss</td>
+<td style="text-align: left;">S_Loss</td>
+<td style="text-align: left;">39.4%</td>
+<td style="text-align: left;">33.3%</td>
+<td style="text-align: left;">27.3%</td>
+<td style="text-align: left;">Rock</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Read across Ryan’s Candidate 2 row. He threw Rock and won in Round 240, so we use <code>R_Win</code>. That row gives probabilities of 42.4% for Rock, 27.3% for Paper, and 30.3% for Scissors. Rock has the highest probability, so Candidate 2 predicts Rock for Ryan.</p>
+</section>
+<section id="predicting-game-outcomes" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="predicting-game-outcomes"><span class="header-section-number">4.2</span> Predicting Game Outcomes</h2>
+<p>For each model and round, we apply the rules of Rock-Paper-Scissors to the two predicted moves. Matching moves give a tie. Ryan wins if his move beats Anna’s, and he loses otherwise. We record the predicted and actual results from Ryan’s perspective.</p>
+<p>The function below takes the predicted moves for Ryan and Anna and checks the three combinations in which Ryan wins. It checks for a tie first, then assigns a win or loss. Applying the function to the two prediction columns gives one outcome per model and round. These labels match those in the observed <code>ryan_outcome</code> column.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>predict_ryan_outcome <span class="ot">&lt;-</span> <span class="cf">function</span>(ryan_move, anna_move) {</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  ryan_wins <span class="ot">&lt;-</span> (ryan_move <span class="sc">==</span> <span class="st">"R"</span> <span class="sc">&amp;</span> anna_move <span class="sc">==</span> <span class="st">"S"</span>) <span class="sc">|</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    (ryan_move <span class="sc">==</span> <span class="st">"P"</span> <span class="sc">&amp;</span> anna_move <span class="sc">==</span> <span class="st">"R"</span>) <span class="sc">|</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    (ryan_move <span class="sc">==</span> <span class="st">"S"</span> <span class="sc">&amp;</span> anna_move <span class="sc">==</span> <span class="st">"P"</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ifelse</span>(ryan_move <span class="sc">==</span> anna_move, <span class="st">"Tie"</span>, <span class="fu">ifelse</span>(ryan_wins, <span class="st">"Win"</span>, <span class="st">"Loss"</span>))</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>predictions <span class="ot">&lt;-</span> move_predictions <span class="sc">|&gt;</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">predicted_outcome =</span> <span class="fu">predict_ryan_outcome</span>(</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>      ryan_predicted_move, anna_predicted_move</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>To see how the predictions compare with what happened, the next block selects Round 241 and places the two predicted moves alongside the two actual moves. Each row represents one candidate. Move pairs list Ryan first and Anna second. The predicted outcome comes from applying the rules to the predicted pair, and the actual outcome comes from the observed pair.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>move_pair <span class="ot">&lt;-</span> <span class="cf">function</span>(ryan_move, anna_move) {</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="fu">unname</span>(move_names[ryan_move]), <span class="fu">unname</span>(move_names[anna_move]), <span class="at">sep =</span> <span class="st">" / "</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>round_241_outcomes <span class="ot">&lt;-</span> predictions <span class="sc">|&gt;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(round <span class="sc">==</span> <span class="dv">241</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">transmute</span>(</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">Model =</span> model,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted moves"</span> <span class="ot">=</span> <span class="fu">move_pair</span>(ryan_predicted_move, anna_predicted_move),</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted outcome"</span> <span class="ot">=</span> predicted_outcome,</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Actual moves"</span> <span class="ot">=</span> <span class="fu">move_pair</span>(ryan_move, anna_move),</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Actual outcome"</span> <span class="ot">=</span> ryan_outcome</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(round_241_outcomes, <span class="at">caption =</span> <span class="st">"Predicted and observed moves and outcomes in Round 241."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Predicted and observed moves and outcomes in Round 241.</caption>
+<colgroup>
+<col style="width: 15%">
+<col style="width: 20%">
+<col style="width: 23%">
+<col style="width: 20%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Predicted moves</th>
+<th style="text-align: left;">Predicted outcome</th>
+<th style="text-align: left;">Actual moves</th>
+<th style="text-align: left;">Actual outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Candidate 1</td>
+<td style="text-align: left;">Rock / Paper</td>
+<td style="text-align: left;">Loss</td>
+<td style="text-align: left;">Rock / Scissors</td>
+<td style="text-align: left;">Win</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Candidate 2</td>
+<td style="text-align: left;">Rock / Rock</td>
+<td style="text-align: left;">Tie</td>
+<td style="text-align: left;">Rock / Scissors</td>
+<td style="text-align: left;">Win</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Candidate 1 predicts Rock for Ryan and Paper for Anna, which would be a loss for Ryan. Candidate 2 predicts Rock for both players, which would be a tie. Ryan actually threw Rock and Anna threw Scissors, so Ryan won. Both candidates got Ryan’s move right, and both missed Anna’s move and the round outcome.</p>
+<p>A model can also miss one or both moves and get the outcome right. In Round 248, Candidate 1 predicted Rock for Ryan and Paper for Anna. Ryan actually threw Scissors and Anna threw Rock. Paper beats Rock, and Rock beats Scissors, so both pairs give Ryan a loss. We score the moves and the round outcome separately to capture that difference.</p>
+</section>
+<section id="evaluation-metrics-and-baseline" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="evaluation-metrics-and-baseline"><span class="header-section-number">4.3</span> Evaluation Metrics and Baseline</h2>
+<p>Both candidates predict the same 60 test rounds, Rounds 241–300, using the actual observations from the immediately preceding round. The fitted probability tables stay fixed. We score each candidate separately on four measures:</p>
+<ul>
+<li><strong>Ryan’s move accuracy</strong> counts rounds where his predicted move matches his actual move.</li>
+<li><strong>Anna’s move accuracy</strong> counts rounds where her predicted move matches her actual move.</li>
+<li><strong>Joint move accuracy</strong> counts rounds where both predicted moves match in the same round.</li>
+<li><strong>Round outcome accuracy</strong> counts rounds where the predicted win, loss, or tie matches Ryan’s actual result.</li>
+</ul>
+<p>For each model and measure, we divide the number of correct rounds by that model’s 60 test rounds.</p>
+<p><span class="math display">\[
+\text{Accuracy} = \frac{\text{number of correct test rounds}}{60}.
+\]</span></p>
+<p>The code compares predictions with observations and creates four logical columns, one per measure. A joint match requires both move comparisons to be true on the same row. We group the records by model and sum each logical column, so every <code>TRUE</code> contributes one correct round. The total number of rows in each group gives the denominator.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>scored_predictions <span class="ot">&lt;-</span> predictions <span class="sc">|&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">ryan_correct =</span> ryan_predicted_move <span class="sc">==</span> ryan_move,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">anna_correct =</span> anna_predicted_move <span class="sc">==</span> anna_move,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">joint_correct =</span> ryan_correct <span class="sc">&amp;</span> anna_correct,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">outcome_correct =</span> predicted_outcome <span class="sc">==</span> ryan_outcome</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>accuracy_summary <span class="ot">&lt;-</span> scored_predictions <span class="sc">|&gt;</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">group_by</span>(model) <span class="sc">|&gt;</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">summarise</span>(</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">rounds =</span> dplyr<span class="sc">::</span><span class="fu">n</span>(),</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">ryan_correct =</span> <span class="fu">sum</span>(ryan_correct),</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">anna_correct =</span> <span class="fu">sum</span>(anna_correct),</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">joint_correct =</span> <span class="fu">sum</span>(joint_correct),</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">outcome_correct =</span> <span class="fu">sum</span>(outcome_correct),</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The next block formats the counts for the accuracy table. Each row represents one candidate and each metric cell shows <strong>correct rounds / test rounds (percentage)</strong>. The two individual columns use each player’s own matches. The joint column uses same-round matches for both players, and the outcome column uses matches in Ryan’s win, loss, or tie.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>format_accuracy <span class="ot">&lt;-</span> <span class="cf">function</span>(correct, rounds) {</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sprintf</span>(<span class="st">"%d/%d (%.1f%%)"</span>, correct, rounds, <span class="dv">100</span> <span class="sc">*</span> correct <span class="sc">/</span> rounds)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>accuracy_display <span class="ot">&lt;-</span> accuracy_summary <span class="sc">|&gt;</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">transmute</span>(</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">Model =</span> model,</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Ryan's move"</span> <span class="ot">=</span> <span class="fu">format_accuracy</span>(ryan_correct, rounds),</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Anna's move"</span> <span class="ot">=</span> <span class="fu">format_accuracy</span>(anna_correct, rounds),</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Both moves in the same round"</span> <span class="ot">=</span> <span class="fu">format_accuracy</span>(joint_correct, rounds),</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Round outcome"</span> <span class="ot">=</span> <span class="fu">format_accuracy</span>(outcome_correct, rounds)</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(accuracy_display, <span class="at">caption =</span> <span class="st">"Correct predictions and accuracy across the 60 test rounds."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Correct predictions and accuracy across the 60 test rounds.</caption>
+<colgroup>
+<col style="width: 14%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 34%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Ryan’s move</th>
+<th style="text-align: left;">Anna’s move</th>
+<th style="text-align: left;">Both moves in the same round</th>
+<th style="text-align: left;">Round outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Candidate 1</td>
+<td style="text-align: left;">22/60 (36.7%)</td>
+<td style="text-align: left;">26/60 (43.3%)</td>
+<td style="text-align: left;">10/60 (16.7%)</td>
+<td style="text-align: left;">19/60 (31.7%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Candidate 2</td>
+<td style="text-align: left;">28/60 (46.7%)</td>
+<td style="text-align: left;">22/60 (36.7%)</td>
+<td style="text-align: left;">11/60 (18.3%)</td>
+<td style="text-align: left;">25/60 (41.7%)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Candidate 1 predicted Ryan’s move correctly in 22 rounds, giving <span class="math inline">\(22/60 \approx 36.7\%\)</span>. In the Candidate 2 row, 11/60 counts rounds where it got both moves right and 25/60 counts rounds where it got the outcome right. The two numerators apply different rules to the same rounds.</p>
+<p>In the move accuracy chart, the bars for each player show how often each candidate predicted that player’s move correctly. The <strong>dashed horizontal line marks the 33.33% baseline</strong> for guessing one player’s move uniformly at random. Rock, Paper, and Scissors are equally likely guesses, so whatever move the player actually throws, the expected chance of a match is <span class="math inline">\(1/3 \times 100\% \approx 33.33\%\)</span>. The chart caption rounds this to 33.3%.</p>
+<div id="fig-move-accuracy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-move-accuracy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="results/figures/move_accuracy_comparison.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-move-accuracy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Individual move prediction accuracy for both candidates.
+</figcaption>
+</figure>
+</div>
+<p>On these test rounds, Candidate 2 predicted Ryan’s moves more accurately, while Candidate 1 predicted Anna’s moves more accurately. The chart compares the two individual measures. The joint accuracy is reported in the table above.</p>
+<p>We can also count how frequently each outcome was predicted and how frequently it actually occurred. The code groups the predictions by model and counts each win, loss, and tie in the predicted and observed outcome columns. Each table row represents one candidate. For each possible Ryan outcome, the predicted column counts rounds assigned that label by the model, and the actual column counts rounds with that observed label. The observed totals are identical for both candidates because they predict the same test rounds.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>outcome_counts <span class="ot">&lt;-</span> scored_predictions <span class="sc">|&gt;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">group_by</span>(model) <span class="sc">|&gt;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">summarise</span>(</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted wins"</span> <span class="ot">=</span> <span class="fu">sum</span>(predicted_outcome <span class="sc">==</span> <span class="st">"Win"</span>),</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Actual wins"</span> <span class="ot">=</span> <span class="fu">sum</span>(ryan_outcome <span class="sc">==</span> <span class="st">"Win"</span>),</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted losses"</span> <span class="ot">=</span> <span class="fu">sum</span>(predicted_outcome <span class="sc">==</span> <span class="st">"Loss"</span>),</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Actual losses"</span> <span class="ot">=</span> <span class="fu">sum</span>(ryan_outcome <span class="sc">==</span> <span class="st">"Loss"</span>),</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted ties"</span> <span class="ot">=</span> <span class="fu">sum</span>(predicted_outcome <span class="sc">==</span> <span class="st">"Tie"</span>),</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Actual ties"</span> <span class="ot">=</span> <span class="fu">sum</span>(ryan_outcome <span class="sc">==</span> <span class="st">"Tie"</span>),</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">rename</span>(<span class="at">Model =</span> model)</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(outcome_counts, <span class="at">caption =</span> <span class="st">"Predicted and observed outcome counts from Ryan's perspective."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Predicted and observed outcome counts from Ryan’s perspective.</caption>
+<colgroup>
+<col style="width: 12%">
+<col style="width: 15%">
+<col style="width: 12%">
+<col style="width: 17%">
+<col style="width: 14%">
+<col style="width: 15%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Predicted wins</th>
+<th style="text-align: right;">Actual wins</th>
+<th style="text-align: right;">Predicted losses</th>
+<th style="text-align: right;">Actual losses</th>
+<th style="text-align: right;">Predicted ties</th>
+<th style="text-align: right;">Actual ties</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Candidate 1</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">13</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Candidate 2</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">13</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>For example, Candidate 2 predicted that Ryan would win in 32 rounds. Ryan actually won in 21 rounds. Those totals describe how often each label appears. To see whether a model got the labels right on the corresponding rounds, compare the outcome accuracy bars below. Each bar shows the proportion of the 60 rounds where the predicted and observed labels matched for that candidate.</p>
+<div id="fig-outcome-accuracy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-outcome-accuracy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="results/figures/outcome_accuracy_comparison.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-outcome-accuracy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Round outcome prediction accuracy for both candidates.
+</figcaption>
+</figure>
+</div>
+<p>Candidate 1 matched the observed outcome in 19 of 60 rounds (31.7%), and Candidate 2 matched it in 25 of 60 rounds (41.7%). The next section discusses what these differences tell us about the models and these particular test rounds.</p>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

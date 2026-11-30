@@ -10,7 +10,7 @@ date: today
 format:
   html:
     toc: true
-    toc-location: right
+    toc-location: left
     toc-depth: 3
     number-sections: true
     code-fold: false
@@ -20,3 +20,600 @@ execute:
   warning: false
   message: false
 ---
+
+# Introduction
+
+## Background and Motivation
+
+Rock beats Scissors, Scissors beats Paper, and Paper beats Rock. When both players throw the same move, the round ends in a tie. If a player threw Rock in the previous round, does knowing that help us predict their next move? Would our prediction change if we also knew that the player lost?
+
+If a player chooses uniformly and independently in every round, the previous round tells us nothing about the probabilities of their next move. But studies of repeated human play give us reasons to look at the previous round. [Brockbank and Vul (2021)](https://doi.org/10.3390/g12030070) discuss how a player's move can depend on earlier moves. [Wang, Xu, and Zhou (2014)](https://doi.org/10.1038/srep05830) examine how players adjust their choices after a win, loss, or tie.
+
+In this lab, we use 300 consecutive rounds of Rock-Paper-Scissors played by Ryan and Anna. We compare two models for predicting each player's next move. **Candidate 1, the first-order Markov model,** uses only that player's move in the previous round. **Candidate 2, the outcome-conditioned model,** uses both that player's previous move and whether they won, lost, or tied in that round. For each model, we use the two predicted moves to determine whether Ryan would win, lose, or tie in the next round. We then compare the predicted moves and outcomes with what actually happened in later rounds held out from training.
+
+## What Is a Markov Chain?
+
+Think about the sequence of moves for one player. The player's move in any given round is their **state**, which can be Rock, Paper, or Scissors. A **transition** goes from one round's move to the next. Rock → Paper is a transition, and Rock → Rock is also a transition.
+
+In Candidate 1, once we know the player's previous move, earlier moves do not change the model's probabilities for the next move. This is the **first-order Markov assumption**. A transition matrix collects these probabilities in one place. See [Powell and Lehe's visual introduction to Markov chains](https://setosa.io/ev/markov-chains/) for another example.
+
+The table below uses hypothetical probabilities to show how to read a transition matrix. Each row represents the player's previous move, and each column represents a possible next move. The probabilities in each row add up to 1.
+
+| Previous move ↓ / Next move → | Rock | Paper | Scissors |
+|---|---:|---:|---:|
+| Rock | 0.50 | 0.30 | 0.20 |
+| Paper | 0.20 | 0.40 | 0.40 |
+| Scissors | 0.30 | 0.20 | 0.50 |
+
+**Quick check.** The player threw Rock in the previous round. According to the table, what is the probability that they throw Paper next?
+
+<details>
+<summary>Show answer</summary>
+<p>Look at the <strong>Rock row</strong> and the <strong>Paper column</strong>.
+The entry is <strong>0.30</strong>, so the probability is <strong>30%</strong>.</p>
+</details>
+
+## Learning Objectives
+
+By the end of this lab, you will be able to:
+
+- Prepare a sequence of Rock-Paper-Scissors rounds for predicting the next move.
+- Build two probability tables: one using the previous move and one also using the previous round's result.
+- Use those tables to predict both players' next moves and the round outcome, then check how often the predictions are correct on rounds held out from training.
+
+# Data Description and Preprocessing
+
+## Dataset Overview
+
+Our dataset contains 300 consecutive rounds of Rock-Paper-Scissors played by Ryan and Anna. Each row represents one round. The `Player 1` column records Ryan's move, and the `Player 2` column records Anna's move. The moves are coded as `R` for Rock, `P` for Paper, and `S` for Scissors.
+
+```{r}
+# Keep the original column names: "Player 1" and "Player 2".
+games <- read.csv("data/raw/Games-Data.csv", check.names = FALSE)
+
+knitr::kable(
+  head(games, 5),
+  caption = "The first five rounds in the raw dataset."
+)
+```
+
+The rows are already in the order the rounds were played. We preserve that order so we can identify the round immediately before each one.
+
+## Preprocessing and Lagged Variables
+
+We number the rounds in play order, give each player's move column a descriptive name, and standardize the move codes. We then use the two moves to determine the result of each round. When the moves match, both players receive `Tie`. Otherwise, the winner receives `Win` and the other player receives `Loss`.
+
+```{r}
+cleaned_games <- data.frame(
+  round = seq_len(nrow(games)),
+  ryan_move = toupper(trimws(games[["Player 1"]])),
+  anna_move = toupper(trimws(games[["Player 2"]]))
+)
+
+ryan_wins <- with(
+  cleaned_games,
+  (ryan_move == "R" & anna_move == "S") |
+    (ryan_move == "P" & anna_move == "R") |
+    (ryan_move == "S" & anna_move == "P")
+)
+
+ties <- cleaned_games$ryan_move == cleaned_games$anna_move
+
+cleaned_games$ryan_outcome <- ifelse(
+  ties, "Tie", ifelse(ryan_wins, "Win", "Loss")
+)
+cleaned_games$anna_outcome <- ifelse(
+  ties, "Tie", ifelse(ryan_wins, "Loss", "Win")
+)
+```
+
+Before predicting a round, we already know what each player threw in the previous round and whether they won, lost, or tied. We shift each move and outcome column down by one row so that this information appears on the row we want to predict. These new columns are called *lagged variables*. In the code below, `head(..., -1)` drops the final value and `c(NA, ...)` places a missing value at the start.
+
+```{r}
+cleaned_games$ryan_prev_move <- c(NA, head(cleaned_games$ryan_move, -1))
+cleaned_games$anna_prev_move <- c(NA, head(cleaned_games$anna_move, -1))
+
+cleaned_games$ryan_prev_outcome <- c(NA, head(cleaned_games$ryan_outcome, -1))
+cleaned_games$anna_prev_outcome <- c(NA, head(cleaned_games$anna_outcome, -1))
+```
+
+The table shows how the shift works for Ryan in the first two rounds.
+
+```{r}
+preview_columns <- c(
+  "round", "ryan_move", "anna_move", "ryan_outcome",
+  "ryan_prev_move", "ryan_prev_outcome"
+)
+
+preview <- head(cleaned_games[preview_columns], 2)
+
+# Show missing values explicitly in this preview.
+preview[is.na(preview)] <- "NA"
+
+knitr::kable(
+  preview,
+  col.names = c(
+    "Round", "Ryan's move", "Anna's move", "Ryan's result",
+    "Ryan's previous move", "Ryan's previous result"
+  ),
+  caption = "How Round 1 supplies the previous-round information for Round 2."
+)
+```
+
+Round 1 has no previous round in the dataset, so its lagged values are `NA`. Both players threw Rock in Round 1, so it ended in a tie. In the Round 2 row, Ryan's previous move is therefore `R` and his previous result is `Tie`. Anna's lagged columns carry the same information about her own move and result.
+
+## Chronological Training and Test Split
+
+We use Rounds 1–240 as the training period and Rounds 241–300 as the test period. Splitting the data chronologically lets us fit the models on earlier rounds and evaluate their predictions on later rounds.
+
+```{r}
+train <- subset(cleaned_games, round >= 2 & round <= 240)
+test <- subset(cleaned_games, round >= 241 & round <= 300)
+
+split_summary <- data.frame(
+  Purpose = c(
+    "Training period",
+    "Usable rows for model fitting",
+    "Held-out test rounds"
+  ),
+  Rounds = c("1–240", "2–240", "241–300"),
+  Rows = c(sum(cleaned_games$round <= 240), nrow(train), nrow(test))
+)
+
+knitr::kable(
+  split_summary,
+  caption = "Chronological training and test split."
+)
+```
+
+Each row used for model fitting needs an observed previous round. We therefore exclude the Round 1 row from `train`, leaving 239 usable rows. Round 1 remains in `cleaned_games`, and its moves and outcomes contribute through the lagged columns in Round 2. The first transition used for fitting is from Round 1 to Round 2.
+
+We create the lagged columns before splitting the data, so Round 241, the first test round, carries the observed moves and outcomes from Round 240. Throughout the 60 test rounds, we keep the fitted models fixed and use the actual information from the preceding round to make each prediction. We then compare the prediction with the moves and outcome observed in that round.
+
+# Building the Markov Models
+
+To predict a player's next move, we start with what we observed in the immediately preceding round. In Candidate 1, the state is the player's move. If Ryan threw Rock in Round 240, we read the Rock row of his transition matrix to get the probabilities of Rock, Paper, and Scissors for Round 241. Once Round 241 has been played, his observed move tells us which row to use for Round 242. We estimate the matrix once from the training data, so its probabilities stay fixed throughout testing.
+
+To fill the matrix, we use the 239 pairs of adjacent rounds in the training data, from Rounds 1 and 2 through Rounds 239 and 240. Each pair tells us what a player threw and what they threw immediately afterward. Every time Ryan throws Rock and then Paper, we count one transition in the Rock row and Paper column. Pooling examples that start with Rock lets us estimate the distribution of the next move after Rock. We do the same for Paper and Scissors. The training rounds determine the probabilities in the table. The most recent observed round determines which row we read for a prediction.
+
+## Laplace Add-One Smoothing
+
+When a row contains observations, we can estimate each probability by dividing its count by the row total. If a move never appeared under that row's conditions, its estimated probability would be zero, even though it could occur in a future round. If the entire row had no observations, its total would be zero and the relative frequencies would be undefined.
+
+We give all three possible next moves the same positive extra count. This gives every move a positive probability and preserves the order of the original counts. The extra count per cell is the smoothing parameter $\alpha$. We use standard Laplace add-one smoothing and set $\alpha=1$ for both models. One extra count per move is easy to account for, and we use this setting throughout the analysis. A smaller positive value would keep the estimates closer to the observed frequencies in rows with data. A larger value would pull the probabilities closer to an even split. With the same $\alpha$, the extra counts have a larger effect on rows with fewer observations. See [Jamie Little's explanation of Laplace add-one smoothing](https://jamielittle.uk/modules/mlrd/03-statistical-classification/05-laplace-smoothing/).
+
+Let $n$ be the observed count in a cell and $N$ the observed total for its row. Adding $\alpha$ to each of the three cells increases the row total by $3\alpha$. We divide each adjusted count by that new total.
+
+$$
+\widehat p = \frac{n+\alpha}{N+3\alpha}
+= \frac{n+1}{N+3}
+\qquad \text{when } \alpha=1.
+$$
+
+Consider a hypothetical row with four Rock observations, two Paper observations, and zero Scissors observations. Adding one to each count changes the total from six to nine.
+
+| Step | Rock | Paper | Scissors | Row total |
+|---|---:|---:|---:|---:|
+| Observed counts | 4 | 2 | 0 | 6 |
+| Probabilities without smoothing | $4/6$ | $2/6$ | $0/6$ | 1 |
+| Counts after adding one | 5 | 3 | 1 | 9 |
+| Probabilities with add-one smoothing | $5/9$ | $3/9$ | $1/9$ | 1 |
+
+Scissors receives a probability of $1/9$ in this example. We set $\alpha$ in advance, and the training counts in each row determine its fitted probabilities.
+
+```{r}
+add_one_smoothing <- function(counts) {
+  alpha <- 1
+  smoothed_counts <- as.matrix(counts) + alpha
+  smoothed_counts / rowSums(smoothed_counts)
+}
+```
+
+The function converts the count table to a matrix and adds one to every cell. Then it computes the adjusted total of each row with `rowSums()` and divides each cell by its own row's total. The three probabilities in each row therefore sum to one.
+
+## Candidate 1: First-Order Markov Model (3×3)
+
+For each player, the previous move selects a row and the current move selects a column. In Ryan's training data, a row with `ryan_prev_move` equal to `R` and `ryan_move` equal to `P` contributes one count to Rock → Paper. We repeat this for every training row and use Anna's own move columns to build her table. Each player gets three rows for the previous move and three columns for the next move.
+
+Let $X_t$ denote a player's move in round $t$. Let $n_{ij}$ count the transitions from move $i$ to move $j$, and let $N_i$ count all transitions starting with move $i$. The fitted probability of move $j$ given previous move $i$ is
+
+$$
+\widehat P(X_t=j\mid X_{t-1}=i)
+= \frac{n_{ij}+1}{N_i+3}.
+$$
+
+Ryan has 94 training examples with Rock as the previous move. In those examples, his next move was Rock 46 times, Paper 24 times, and Scissors 24 times. Since we are estimating what happens after Rock, the denominator starts with these 94 examples. Adding one to each count gives 47, 25, and 25, for a new row total of 97. The Paper cell is therefore
+
+$$
+\widehat P(X_t=P\mid X_{t-1}=R)
+= \frac{24+1}{94+3}
+= \frac{25}{97}
+\approx 0.258.
+$$
+
+The code pairs the previous and current moves with `table()`. Setting the factor levels to `moves` keeps all three moves in the table in the same order, even if a combination has a count of zero.
+
+```{r}
+moves <- c("R", "P", "S")
+
+ryan_counts_3x3 <- table(
+  previous = factor(train$ryan_prev_move, levels = moves),
+  next_move = factor(train$ryan_move, levels = moves)
+)
+
+anna_counts_3x3 <- table(
+  previous = factor(train$anna_prev_move, levels = moves),
+  next_move = factor(train$anna_move, levels = moves)
+)
+
+knitr::kable(
+  as.matrix(ryan_counts_3x3)["R", , drop = FALSE],
+  caption = "Ryan's observed next moves after Rock."
+)
+```
+
+The preview shows the three counts we used in the hand calculation. We now apply the same calculation to every row of both players' tables. This gives us two fitted matrices to use in the prediction section.
+
+```{r}
+ryan_trans_mat <- add_one_smoothing(ryan_counts_3x3)
+anna_trans_mat <- add_one_smoothing(anna_counts_3x3)
+```
+
+::: {#fig-candidate-1 layout-ncol=2}
+![Ryan](results/figures/ryan_transition_heatmap.png)
+
+![Anna](results/figures/anna_transition_heatmap.png)
+
+Candidate 1 transition probabilities for Ryan and Anna.
+:::
+
+Both heatmaps use the same probability scale. In Ryan's heatmap, the Rock row and Paper column show 0.258, the rounded value of $25/97$. Anna's matrix uses the same calculation on her own training records. All nine previous-move and next-move combinations occurred at least once for each player, and we applied the same smoothing rule to both matrices.
+
+## Candidate 2: Outcome-Conditioned Model (9×3)
+
+Candidate 2 uses the player's move and outcome from the immediately preceding round. For example, it splits Ryan's 94 examples after Rock into three groups based on whether he won, lost, or tied in the round when he threw Rock. We split the Paper and Scissors examples the same way. This gives each player nine rows and three columns. To calculate a cell, we first count all examples that match the row's previous move and outcome. Within that group, we count how many times the player threw the next move named by the column. We then add one to the cell count and three to the row total.
+
+Let $Y_{t-1}$ be the player's outcome in the previous round. Let $n_{ikj}$ count the examples with previous move $i$, previous outcome $k$, and current move $j$. Let $N_{ik}$ count all examples with previous move $i$ and outcome $k$. The estimated probability is
+
+$$
+\widehat P(X_t=j\mid X_{t-1}=i,\;Y_{t-1}=k)
+= \frac{n_{ikj}+1}{N_{ik}+3}.
+$$
+
+For example, to estimate the chance that Ryan throws Paper after throwing Rock and losing, we use the `R_Loss` row. That row contains 21 Rock, 9 Paper, and 8 Scissors observations. This gives us 9 observations in the Paper cell and 38 in the whole row.
+
+$$
+\widehat P(X_t=P\mid X_{t-1}=R,\;Y_{t-1}=\mathrm{Loss})
+= \frac{9+1}{38+3}
+= \frac{10}{41}
+\approx 0.244.
+$$
+
+In R, we use `paste()` to join the previous move and outcome with an underscore, so `R` and `Loss` become `R_Loss`. We list all nine labels in advance so the count tables always include every row in the same order. Then we use `table()` to count each pairing of a row label and a next move.
+
+```{r}
+outcomes <- c("Win", "Loss", "Tie")
+
+previous_states <- paste(
+  rep(moves, each = length(outcomes)),
+  rep(outcomes, times = length(moves)),
+  sep = "_"
+)
+
+ryan_previous_state <- paste(
+  train$ryan_prev_move, train$ryan_prev_outcome, sep = "_"
+)
+anna_previous_state <- paste(
+  train$anna_prev_move, train$anna_prev_outcome, sep = "_"
+)
+
+ryan_counts_9x3 <- table(
+  previous = factor(ryan_previous_state, levels = previous_states),
+  next_move = factor(train$ryan_move, levels = moves)
+)
+
+anna_counts_9x3 <- table(
+  previous = factor(anna_previous_state, levels = previous_states),
+  next_move = factor(train$anna_move, levels = moves)
+)
+
+rock_states <- c("R_Win", "R_Loss", "R_Tie")
+
+knitr::kable(
+  as.matrix(ryan_counts_9x3)[rock_states, , drop = FALSE],
+  caption = "Ryan's observed next moves after Rock, grouped by previous outcome."
+)
+```
+
+The Paper counts across `R_Win`, `R_Loss`, and `R_Tie` are 8, 9, and 7. They add up to the 24 Rock → Paper examples in Candidate 1. Candidate 2 uses only the 38 examples in `R_Loss` for the estimate we just calculated, while Candidate 1 uses all 94 examples after Rock.
+
+We reuse the smoothing function to fit both players' conditional probability tables. Each cell uses its own row's adjusted total.
+
+```{r}
+ryan_cond_mat <- add_one_smoothing(ryan_counts_9x3)
+anna_cond_mat <- add_one_smoothing(anna_counts_9x3)
+```
+
+::: {#fig-candidate-2 layout-ncol=2}
+![Ryan](results/figures/ryan_conditional_heatmap.png)
+
+![Anna](results/figures/anna_conditional_heatmap.png)
+
+Candidate 2 next-move probabilities by previous move and outcome for Ryan and Anna.
+:::
+
+Ryan's `R_Loss` row shows 0.244 for Paper, as we calculated above. His `S_Loss` row shows a much lower value for Paper, 0.048. This cell had the only zero count across all four training count tables. In the 18 training examples after Ryan threw Scissors and lost, he next threw Rock 11 times, Paper zero times, and Scissors 7 times. Anna's Candidate 2 table had observations in every cell.
+
+The smoothing rule turns Ryan's counts of 11, 0, and 7 into 12, 1, and 8. The total increases from 18 to 21, so the probability for Paper comes from a single added count divided by 21.
+
+$$
+\widehat P(X_t=P\mid X_{t-1}=S,\;Y_{t-1}=\mathrm{Loss})
+= \frac{0+1}{18+3}
+= \frac{1}{21}
+\approx 0.048.
+$$
+
+The code below shows these three steps using the `S_Loss` row from the count and fitted probability tables.
+
+```{r}
+scissors_loss_counts <- as.matrix(ryan_counts_9x3)["S_Loss", ]
+
+knitr::kable(
+  rbind(
+    "Observed counts" = scissors_loss_counts,
+    "Counts after adding one" = scissors_loss_counts + 1,
+    "Fitted probabilities" = ryan_cond_mat["S_Loss", ]
+  ),
+  digits = 3,
+  caption = "Ryan's next moves after throwing Scissors and losing."
+)
+```
+
+Every row in our training tables has observations. If a row had zero observations for all three moves, the same rule would turn its counts into 1, 1, and 1, yielding $1/3$ for each move. The `S_Loss` row has 18 observations, so the fitted probability for Paper is $1/21$. If Ryan throws Scissors and loses during testing, we use these already fitted probabilities to predict his next move.
+
+## Comparing the Two Models
+
+| Feature | Candidate 1 | Candidate 2 |
+|---|---|---|
+| How we group training examples | By previous move | By previous move and outcome |
+| How we select a row during testing | Use the observed previous move | Use the observed previous move and outcome |
+| Probability table per player | $3\times3$ | $9\times3$ |
+| Smoothing | Add one to each count | Add one to each count |
+
+Candidate 2 can distinguish what happens after a win, loss, or tie. It also divides the same training examples among more rows, so some of its probabilities are estimated from fewer observations. To see whether the extra information helps, we will use the observed moves and outcomes from Round 240 to predict Round 241, then apply the same procedure to all 60 held-out rounds.
+
+# Prediction and Evaluation
+
+## Predicting the Next Move
+
+Round 240 has already been played when we predict Round 241. Ryan threw Rock and won, while Anna threw Scissors and lost. Candidate 1 uses only the previous move, so we look up `R` in Ryan's matrix and `S` in Anna's matrix. Candidate 2 also uses each player's own result, so we look up `R_Win` for Ryan and `S_Loss` for Anna. Each player uses their own fitted probabilities from @fig-candidate-1 and @fig-candidate-2.
+
+Once we have the three probabilities from the selected row, we predict the move with the largest probability. If several moves share the largest probability, we choose uniformly at random among those moves. If $\widehat p_t(j)$ is the probability assigned to move $j$ by the selected row, the rule is
+
+$$
+\widehat X_t \in \operatorname*{arg\,max}_{j\in\{R,P,S\}}\widehat p_t(j).
+$$
+
+The function below takes a vector of three probabilities named by move. It finds the largest probability and collects the moves whose probabilities are within `1e-12` of it. This small tolerance accounts for floating-point rounding when checking for ties. The function returns the sole highest-probability move or samples one of the tied moves.
+
+```{r}
+select_best_move <- function(probabilities) {
+  highest <- max(probabilities)
+  tied_moves <- names(probabilities)[abs(probabilities - highest) < 1e-12]
+
+  if (length(tied_moves) == 1) {
+    return(tied_moves)
+  }
+
+  sample(tied_moves, size = 1)
+}
+```
+
+Each row of `test` contains the previous round's observed moves and results. For each candidate and player, we create the row label, retrieve that row from the player's fitted table, and pass its three probabilities to `select_best_move()`. We set the random seed to 256 before running the predictions so ties can be resolved reproducibly. We generate all predictions once and extract Round 241 for the walkthrough. The same predictions are used later to score the models.
+
+```{r}
+set.seed(256)
+
+candidate_1_moves <- test |>
+  dplyr::rowwise() |>
+  dplyr::mutate(
+    model = "Candidate 1",
+    ryan_lookup = ryan_prev_move,
+    anna_lookup = anna_prev_move,
+    ryan_predicted_move = select_best_move(ryan_trans_mat[ryan_lookup, ]),
+    anna_predicted_move = select_best_move(anna_trans_mat[anna_lookup, ])
+  ) |>
+  dplyr::ungroup()
+
+candidate_2_moves <- test |>
+  dplyr::rowwise() |>
+  dplyr::mutate(
+    model = "Candidate 2",
+    ryan_lookup = paste(ryan_prev_move, ryan_prev_outcome, sep = "_"),
+    anna_lookup = paste(anna_prev_move, anna_prev_outcome, sep = "_"),
+    ryan_predicted_move = select_best_move(ryan_cond_mat[ryan_lookup, ]),
+    anna_predicted_move = select_best_move(anna_cond_mat[anna_lookup, ])
+  ) |>
+  dplyr::ungroup()
+
+move_predictions <- dplyr::bind_rows(candidate_1_moves, candidate_2_moves)
+round_241_moves <- dplyr::filter(move_predictions, round == 241)
+```
+
+The table below has one row per model and player. The Round 240 columns show the observed move and result. The matrix row column identifies the row we look up in that player's table. The next three columns give the probabilities for each possible move in Round 241. The last column shows the move already selected for Round 241. The display code retrieves those probabilities and converts them to percentages. The prediction uses the full probabilities before rounding.
+
+```{r}
+move_names <- c(R = "Rock", P = "Paper", S = "Scissors")
+
+lookup_display <- function(model, player, previous_move, previous_outcome,
+                           row_label, matrix, predicted_move) {
+  probabilities <- matrix[row_label, ]
+  data.frame(
+    Model = model,
+    Player = player,
+    "Round 240 move" = unname(move_names[previous_move]),
+    "Round 240 result" = previous_outcome,
+    "Matrix row" = row_label,
+    "P(Rock)" = sprintf("%.1f%%", 100 * probabilities["R"]),
+    "P(Paper)" = sprintf("%.1f%%", 100 * probabilities["P"]),
+    "P(Scissors)" = sprintf("%.1f%%", 100 * probabilities["S"]),
+    "Predicted move" = unname(move_names[predicted_move]),
+    check.names = FALSE
+  )
+}
+
+c1 <- round_241_moves[round_241_moves$model == "Candidate 1", ]
+c2 <- round_241_moves[round_241_moves$model == "Candidate 2", ]
+
+round_241_lookup <- rbind(
+  lookup_display(c1$model, "Ryan", c1$ryan_prev_move, c1$ryan_prev_outcome,
+                 c1$ryan_lookup, ryan_trans_mat, c1$ryan_predicted_move),
+  lookup_display(c1$model, "Anna", c1$anna_prev_move, c1$anna_prev_outcome,
+                 c1$anna_lookup, anna_trans_mat, c1$anna_predicted_move),
+  lookup_display(c2$model, "Ryan", c2$ryan_prev_move, c2$ryan_prev_outcome,
+                 c2$ryan_lookup, ryan_cond_mat, c2$ryan_predicted_move),
+  lookup_display(c2$model, "Anna", c2$anna_prev_move, c2$anna_prev_outcome,
+                 c2$anna_lookup, anna_cond_mat, c2$anna_predicted_move)
+)
+
+knitr::kable(round_241_lookup, caption = "From Round 240 observations to Round 241 move predictions.")
+```
+
+Read across Ryan's Candidate 2 row. He threw Rock and won in Round 240, so we use `R_Win`. That row gives probabilities of 42.4% for Rock, 27.3% for Paper, and 30.3% for Scissors. Rock has the highest probability, so Candidate 2 predicts Rock for Ryan.
+
+## Predicting Game Outcomes
+
+For each model and round, we apply the rules of Rock-Paper-Scissors to the two predicted moves. Matching moves give a tie. Ryan wins if his move beats Anna's, and he loses otherwise. We record the predicted and actual results from Ryan's perspective.
+
+The function below takes the predicted moves for Ryan and Anna and checks the three combinations in which Ryan wins. It checks for a tie first, then assigns a win or loss. Applying the function to the two prediction columns gives one outcome per model and round. These labels match those in the observed `ryan_outcome` column.
+
+```{r}
+predict_ryan_outcome <- function(ryan_move, anna_move) {
+  ryan_wins <- (ryan_move == "R" & anna_move == "S") |
+    (ryan_move == "P" & anna_move == "R") |
+    (ryan_move == "S" & anna_move == "P")
+
+  ifelse(ryan_move == anna_move, "Tie", ifelse(ryan_wins, "Win", "Loss"))
+}
+
+predictions <- move_predictions |>
+  dplyr::mutate(
+    predicted_outcome = predict_ryan_outcome(
+      ryan_predicted_move, anna_predicted_move
+    )
+  )
+```
+
+To see how the predictions compare with what happened, the next block selects Round 241 and places the two predicted moves alongside the two actual moves. Each row represents one candidate. Move pairs list Ryan first and Anna second. The predicted outcome comes from applying the rules to the predicted pair, and the actual outcome comes from the observed pair.
+
+```{r}
+move_pair <- function(ryan_move, anna_move) {
+  paste(unname(move_names[ryan_move]), unname(move_names[anna_move]), sep = " / ")
+}
+
+round_241_outcomes <- predictions |>
+  dplyr::filter(round == 241) |>
+  dplyr::transmute(
+    Model = model,
+    "Predicted moves" = move_pair(ryan_predicted_move, anna_predicted_move),
+    "Predicted outcome" = predicted_outcome,
+    "Actual moves" = move_pair(ryan_move, anna_move),
+    "Actual outcome" = ryan_outcome
+  )
+
+knitr::kable(round_241_outcomes, caption = "Predicted and observed moves and outcomes in Round 241.")
+```
+
+Candidate 1 predicts Rock for Ryan and Paper for Anna, which would be a loss for Ryan. Candidate 2 predicts Rock for both players, which would be a tie. Ryan actually threw Rock and Anna threw Scissors, so Ryan won. Both candidates got Ryan's move right, and both missed Anna's move and the round outcome.
+
+A model can also miss one or both moves and get the outcome right. In Round 248, Candidate 1 predicted Rock for Ryan and Paper for Anna. Ryan actually threw Scissors and Anna threw Rock. Paper beats Rock, and Rock beats Scissors, so both pairs give Ryan a loss. We score the moves and the round outcome separately to capture that difference.
+
+## Evaluation Metrics and Baseline
+
+Both candidates predict the same 60 test rounds, Rounds 241–300, using the actual observations from the immediately preceding round. The fitted probability tables stay fixed. We score each candidate separately on four measures:
+
+- **Ryan's move accuracy** counts rounds where his predicted move matches his actual move.
+- **Anna's move accuracy** counts rounds where her predicted move matches her actual move.
+- **Joint move accuracy** counts rounds where both predicted moves match in the same round.
+- **Round outcome accuracy** counts rounds where the predicted win, loss, or tie matches Ryan's actual result.
+
+For each model and measure, we divide the number of correct rounds by that model's 60 test rounds.
+
+$$
+\text{Accuracy} = \frac{\text{number of correct test rounds}}{60}.
+$$
+
+The code compares predictions with observations and creates four logical columns, one per measure. A joint match requires both move comparisons to be true on the same row. We group the records by model and sum each logical column, so every `TRUE` contributes one correct round. The total number of rows in each group gives the denominator.
+
+```{r}
+scored_predictions <- predictions |>
+  dplyr::mutate(
+    ryan_correct = ryan_predicted_move == ryan_move,
+    anna_correct = anna_predicted_move == anna_move,
+    joint_correct = ryan_correct & anna_correct,
+    outcome_correct = predicted_outcome == ryan_outcome
+  )
+
+accuracy_summary <- scored_predictions |>
+  dplyr::group_by(model) |>
+  dplyr::summarise(
+    rounds = dplyr::n(),
+    ryan_correct = sum(ryan_correct),
+    anna_correct = sum(anna_correct),
+    joint_correct = sum(joint_correct),
+    outcome_correct = sum(outcome_correct),
+    .groups = "drop"
+  )
+```
+
+The next block formats the counts for the accuracy table. Each row represents one candidate and each metric cell shows **correct rounds / test rounds (percentage)**. The two individual columns use each player's own matches. The joint column uses same-round matches for both players, and the outcome column uses matches in Ryan's win, loss, or tie.
+
+```{r}
+format_accuracy <- function(correct, rounds) {
+  sprintf("%d/%d (%.1f%%)", correct, rounds, 100 * correct / rounds)
+}
+
+accuracy_display <- accuracy_summary |>
+  dplyr::transmute(
+    Model = model,
+    "Ryan's move" = format_accuracy(ryan_correct, rounds),
+    "Anna's move" = format_accuracy(anna_correct, rounds),
+    "Both moves in the same round" = format_accuracy(joint_correct, rounds),
+    "Round outcome" = format_accuracy(outcome_correct, rounds)
+  )
+
+knitr::kable(accuracy_display, caption = "Correct predictions and accuracy across the 60 test rounds.")
+```
+
+Candidate 1 predicted Ryan's move correctly in 22 rounds, giving $22/60 \approx 36.7\%$. In the Candidate 2 row, 11/60 counts rounds where it got both moves right and 25/60 counts rounds where it got the outcome right. The two numerators apply different rules to the same rounds.
+
+In the move accuracy chart, the bars for each player show how often each candidate predicted that player's move correctly. The **dashed horizontal line marks the 33.33% baseline** for guessing one player's move uniformly at random. Rock, Paper, and Scissors are equally likely guesses, so whatever move the player actually throws, the expected chance of a match is $1/3 \times 100\% \approx 33.33\%$. The chart caption rounds this to 33.3%.
+
+![Individual move prediction accuracy for both candidates.](results/figures/move_accuracy_comparison.png){#fig-move-accuracy}
+
+On these test rounds, Candidate 2 predicted Ryan's moves more accurately, while Candidate 1 predicted Anna's moves more accurately. The chart compares the two individual measures. The joint accuracy is reported in the table above.
+
+We can also count how frequently each outcome was predicted and how frequently it actually occurred. The code groups the predictions by model and counts each win, loss, and tie in the predicted and observed outcome columns. Each table row represents one candidate. For each possible Ryan outcome, the predicted column counts rounds assigned that label by the model, and the actual column counts rounds with that observed label. The observed totals are identical for both candidates because they predict the same test rounds.
+
+```{r}
+outcome_counts <- scored_predictions |>
+  dplyr::group_by(model) |>
+  dplyr::summarise(
+    "Predicted wins" = sum(predicted_outcome == "Win"),
+    "Actual wins" = sum(ryan_outcome == "Win"),
+    "Predicted losses" = sum(predicted_outcome == "Loss"),
+    "Actual losses" = sum(ryan_outcome == "Loss"),
+    "Predicted ties" = sum(predicted_outcome == "Tie"),
+    "Actual ties" = sum(ryan_outcome == "Tie"),
+    .groups = "drop"
+  ) |>
+  dplyr::rename(Model = model)
+
+knitr::kable(outcome_counts, caption = "Predicted and observed outcome counts from Ryan's perspective.")
+```
+
+For example, Candidate 2 predicted that Ryan would win in 32 rounds. Ryan actually won in 21 rounds. Those totals describe how often each label appears. To see whether a model got the labels right on the corresponding rounds, compare the outcome accuracy bars below. Each bar shows the proportion of the 60 rounds where the predicted and observed labels matched for that candidate.
+
+![Round outcome prediction accuracy for both candidates.](results/figures/outcome_accuracy_comparison.png){#fig-outcome-accuracy}
+
+Candidate 1 matched the observed outcome in 19 of 60 rounds (31.7%), and Candidate 2 matched it in 25 of 60 rounds (41.7%). The next section discusses what these differences tell us about the models and these particular test rounds.
