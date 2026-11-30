@@ -638,3 +638,10 @@ Both models predict the players separately and use information from only the imm
 ## What Should We Test Next?
 
 We could collect more independent sessions and include more players, then compare the two candidates across several chronological train and test splits. This would show whether the gains from conditioning on the previous outcome recur in other test periods or for other players. To follow up on what Ryan and Anna noticed during play, we could also compare the current models with one that uses the opponent's previous move, scoring all models on the same held-out rounds.
+
+# References
+
+1. Brockbank, E., & Vul, E. (2021). Formalizing opponent modeling with the rock, paper, scissors game. *Games, 12*(3), Article 70. https://doi.org/10.3390/g12030070
+2. Little, J. (n.d.). *Laplace add-one smoothing*. Machine Learning and Real-World Data. https://jamielittle.uk/modules/mlrd/03-statistical-classification/05-laplace-smoothing/
+3. Powell, V., & Lehe, L. (n.d.). *Markov chains explained visually*. Explained Visually. https://setosa.io/ev/markov-chains/
+4. Wang, Z., Xu, B., & Zhou, H.-J. (2014). Social cycling and conditional responses in the rock-paper-scissors game. *Scientific Reports, 4*, Article 5830. https://doi.org/10.1038/srep05830
